@@ -41,6 +41,14 @@ When the price reaches your alert level:
 
 ![BTC Ticker JPY in its alert state](docs/screenshot-alert.jpg)
 
+The Linux version, running live (Japanese UI, alert state):
+
+![BTC Ticker JPY for Linux - Japanese alert state](docs/screenshot-linux-ja-alert.jpg)
+
+The Linux version in English, light theme, large size:
+
+![BTC Ticker JPY for Linux - English light theme](docs/screenshot-linux-en-light.jpg)
+
 ## Versions
 
 | Version | Folder | Needs |
