@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an idea for the ticker
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. This is a small, focused app — it shows one price and alerts you — so suggestions that keep it small and simple fit best.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like the ticker to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: What problem does it solve for you?
+    validations:
+      required: false

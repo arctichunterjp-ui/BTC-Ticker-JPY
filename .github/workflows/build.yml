@@ -99,6 +99,9 @@ jobs:
         with:
           files: BTCTicker-*.zip
           generate_release_notes: true
+          # Tags like v1.3.0-beta.1 (with a '-') publish as pre-releases (beta channel);
+          # plain version tags publish as stable releases.
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
   # Linux packages for the same tag, built on Linux so file permissions survive.
   release-linux:
@@ -131,3 +134,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: BTCTicker-*-linux-*.tar.gz
+          prerelease: ${{ contains(github.ref_name, '-') }}

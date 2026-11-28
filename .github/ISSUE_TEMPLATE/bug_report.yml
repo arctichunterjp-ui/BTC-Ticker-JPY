@@ -1,0 +1,57 @@
+name: Bug report
+description: Something is not working as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The more detail you give, the faster it can be fixed.
+        Tip: the ticker keeps a log — right-click it → *Open log folder* → `error.log`.
+  - type: dropdown
+    id: version-type
+    attributes:
+      label: Which version are you using?
+      options:
+        - Windows app (GitHub download / Install.bat)
+        - Microsoft Store app
+        - Linux app
+        - PowerShell script
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Right-click the ticker → About, e.g. 1.2.0. Or the release you downloaded.
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Your system
+      options:
+        - Windows 11 (Snapdragon / ARM64)
+        - Windows 11 (Intel / AMD x64)
+        - Windows 10
+        - Linux x64
+        - Linux ARM64
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Anything in error.log?
+      description: Paste the recent lines if the file has anything. It is in the log folder (see the tip above) — on Linux, ~/.local/share/BTCTicker/error.log.
+      render: text
+    validations:
+      required: false

@@ -8,6 +8,8 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 
 **Website: [arctichunterjp-ui.github.io/BTC-Ticker-JPY](https://arctichunterjp-ui.github.io/BTC-Ticker-JPY/)**
 
+日本語: [README.ja.md](README.ja.md)
+
 ## Download
 
 ### ➡ [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest) — pick your OS:
