@@ -1,8 +1,22 @@
 # BTC Ticker JPY
 
+<p align="center"><img src="packaging/Assets/logo-master-1024.png" width="120" alt="BTC Ticker JPY logo"></p>
+
 A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY** spot price just above the taskbar, with a sound alert when the price falls to a level you set.
 
-![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue) ![Built with](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue) ![Built with](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple) [![Build](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml/badge.svg)](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml)
+
+## Download
+
+### ➡ [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest)
+
+One zip for both ARM64 and x64 Windows 10/11 — no .NET install needed, everything is included.
+
+1. Download `BTCTicker-vX.Y.Z.zip` from the link above
+2. Unzip it, open the folder, and run **Install.bat** — it detects your CPU, installs the ticker, and adds Start Menu + Startup shortcuts so it starts when you sign in
+3. To remove it later, run **Uninstall.bat**
+
+> **Note:** the GitHub build is unsigned, so Windows Smart App Control may block it. The **Microsoft Store** version — search **BTC Ticker JPY** (free) — is Microsoft-signed, never blocked, and is the recommended install once live. Older versions are on the [Releases page](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases).
 
 ## What it does
 
@@ -15,6 +29,16 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 - **Display options**: Dark/Light theme, Compact/Large size, opacity, and an always-on-top switch — right-click → *Display*
 - No account, no API key, no data collection — one read-only HTTPS request every 15 seconds. See the [privacy policy](https://sites.google.com/view/btcticker-privacy)
 
+## Screenshots
+
+The ticker above the taskbar:
+
+![BTC Ticker JPY on the desktop](docs/screenshot-desktop.jpg)
+
+When the price reaches your alert level:
+
+![BTC Ticker JPY in its alert state](docs/screenshot-alert.jpg)
+
 ## Two versions
 
 | Version | Folder | Needs |
@@ -24,18 +48,16 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 
 ### Native app
 
-Build it yourself (requires the .NET 8 SDK):
+The easy way is the ready-made zip — see **Download** above. The Store version is Microsoft-signed and starts automatically when you sign in.
+
+Or build it yourself (requires the .NET 8 SDK):
 
 ```powershell
 cd app
 dotnet publish -c Release -r win-arm64 --self-contained true   # or win-x64
 ```
 
-Or install from the **Microsoft Store** — search for **BTC Ticker JPY** (free). The Store version is Microsoft-signed and starts automatically when you sign in.
-
 To install a self-built copy, use `Install.bat` (copies the app to `%LOCALAPPDATA%\BTCTicker` and creates Start Menu + Startup shortcuts) and `Uninstall.bat` to remove it.
-
-> Note: an unsigned self-built exe may be blocked by Windows Smart App Control. The Microsoft Store version is signed and is not blocked.
 
 ### PowerShell script
 
