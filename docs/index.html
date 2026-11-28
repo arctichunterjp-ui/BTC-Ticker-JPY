@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="BTC Ticker JPY — the live bitFlyer BTC/JPY price, always on top of your screen, with a sound alert at a price you set. Free and open source for Windows and Linux." />
+    <link rel="icon" href="data:," />
+    <title>BTC Ticker JPY — Live bitFlyer BTC/JPY on your desktop</title>
+    <style>
+      :root {
+        --bg: #161616;
+        --panel: #202020;
+        --panel-2: #262626;
+        --line: #333333;
+        --text: #f2f2f2;
+        --muted: #b5b5b5;
+        --accent: #f7931a;
+        --accent-dark: #141414;
+        --green: #3fb96b;
+        --gold: #f5c04e;
+        --radius: 14px;
+      }
+
+      * { box-sizing: border-box; }
+
+      html { scroll-behavior: smooth; }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a { color: var(--accent); }
+
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* ---------- Header ---------- */
+      header {
+        text-align: center;
+        padding: 56px 0 8px;
+      }
+
+      header img.logo {
+        width: 110px;
+        height: 110px;
+        border-radius: 24px;
+        display: block;
+        margin: 0 auto 22px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      }
+
+      h1 {
+        font-size: clamp(2.1rem, 6vw, 3rem);
+        line-height: 1.15;
+        margin: 0 0 14px;
+        letter-spacing: -0.01em;
+      }
+
+      h1 .btc { color: var(--accent); }
+
+      .tagline {
+        font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+        color: var(--text);
+        max-width: 640px;
+        margin: 0 auto 10px;
+      }
+
+      .tagline-jp {
+        font-size: 0.98rem;
+        color: var(--muted);
+        margin: 0 auto;
+        max-width: 640px;
+      }
+
+      /* ---------- Live price chip ---------- */
+      .chip-row {
+        display: flex;
+        justify-content: center;
+        margin: 26px 0 4px;
+        min-height: 40px;
+      }
+
+      .price-chip {
+        display: none;
+        align-items: center;
+        gap: 9px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 18px;
+        font-size: 1rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .price-chip.visible { display: inline-flex; }
+
+      .price-chip .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--green);
+        flex: none;
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      .price-chip .from {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 0.88rem;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .price-chip .dot { animation: none; }
+        html { scroll-behavior: auto; }
+      }
+
+      /* ---------- Downloads ---------- */
+      .downloads {
+        text-align: center;
+        padding: 30px 0 8px;
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 48px;
+        padding: 12px 24px;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+      }
+
+      .btn:active { transform: translateY(1px); }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-dark);
+      }
+
+      .btn-primary:hover { background: #ffa733; }
+
+      .btn-ghost {
+        background: var(--panel);
+        color: var(--text);
+        border-color: var(--line);
+      }
+
+      .btn-ghost:hover { background: var(--panel-2); border-color: #444; }
+
+      .btn svg { flex: none; }
+
+      .download-note {
+        color: var(--muted);
+        font-size: 0.92rem;
+        max-width: 660px;
+        margin: 18px auto 0;
+      }
+
+      /* ---------- Sections ---------- */
+      section { padding: 44px 0 4px; }
+
+      h2 {
+        font-size: 1.55rem;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+
+      .section-lede {
+        color: var(--muted);
+        margin: 0 0 22px;
+      }
+
+      /* ---------- Screenshots ---------- */
+      .shots {
+        display: grid;
+        gap: 26px;
+      }
+
+      figure.shot {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      figure.shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      figure.shot figcaption {
+        padding: 13px 18px 15px;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      /* ---------- Features ---------- */
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 20px 22px;
+      }
+
+      .card .icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(247, 147, 26, 0.13);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 1.06rem;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.94rem;
+      }
+
+      .card p a { font-weight: 600; }
+
+      /* ---------- Footer ---------- */
+      footer {
+        margin-top: 56px;
+        border-top: 1px solid var(--line);
+        padding: 26px 0 40px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      footer .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 26px;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+
+      footer a { text-decoration: none; font-weight: 600; }
+      footer a:hover { text-decoration: underline; }
+
+      footer p { margin: 4px 0; }
+
+      /* ---------- Small screens ---------- */
+      @media (max-width: 620px) {
+        header { padding-top: 40px; }
+        .features { grid-template-columns: 1fr; }
+        .btn { width: 100%; }
+        .btn-row { flex-direction: column; }
+        section { padding-top: 36px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header>
+        <img class="logo" src="https://raw.githubusercontent.com/arctichunterjp-ui/BTC-Ticker-JPY/main/docs/logo.png" alt="BTC Ticker JPY coin logo" width="110" height="110" />
+        <h1><span class="btc">BTC</span> Ticker JPY</h1>
+        <p class="tagline">The live bitFlyer BTC/JPY price, always on top of your screen — with a sound alert at a price you set.</p>
+        <p class="tagline-jp" lang="ja">bitFlyerのBTC/JPY価格をいつも画面に。設定した価格で音でお知らせします。</p>
+
+        <div class="chip-row">
+          <span class="price-chip" id="priceChip" role="status">
+            <span class="dot" aria-hidden="true"></span>
+            <span>BTC <span id="priceValue">¥—</span></span>
+            <span class="from">live from bitFlyer</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="downloads">
+        <div class="btn-row">
+          <a class="btn btn-primary" href="https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn btn-primary" href="https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg>
+            Download for Linux
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/arctichunterjp-ui/BTC-Ticker-JPY">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            View on GitHub
+          </a>
+        </div>
+        <p class="download-note">Free and open source (MIT). Windows 10/11 (Intel &amp; Snapdragon) and Linux (x64 &amp; ARM64) — everything included, no .NET install needed. A Microsoft Store version is on its way and will be the recommended Windows install.</p>
+      </div>
+
+      <section aria-labelledby="shots-heading">
+        <h2 id="shots-heading">See it in action</h2>
+        <p class="section-lede">A small window that stays out of the way — until your price arrives.</p>
+        <div class="shots">
+          <figure class="shot">
+            <img src="https://raw.githubusercontent.com/arctichunterjp-ui/BTC-Ticker-JPY/main/docs/screenshot-desktop.jpg" alt="BTC Ticker JPY running on Windows, floating just above the taskbar" loading="lazy" />
+            <figcaption>On Windows, sitting just above the taskbar.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="https://raw.githubusercontent.com/arctichunterjp-ui/BTC-Ticker-JPY/main/docs/screenshot-linux-ja-alert.jpg" alt="BTC Ticker JPY on Linux in Japanese, showing the gold alert message" loading="lazy" />
+            <figcaption>The Linux version in Japanese — here the price has reached the alert level, so the message turns gold.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="https://raw.githubusercontent.com/arctichunterjp-ui/BTC-Ticker-JPY/main/docs/screenshot-linux-en-light.jpg" alt="BTC Ticker JPY on Linux in English with the light theme at large size" loading="lazy" />
+            <figcaption>Linux again: English, light theme, large size.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="features-heading">
+        <h2 id="features-heading">Features</h2>
+        <p class="section-lede">Everything the ticker does — and nothing it doesn't.</p>
+        <div class="features">
+          <div class="card">
+            <div class="icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7931a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5.5-5.5 3.5 3.5L20.5 6.5"/><path d="M15 6.5h5.5V12"/></svg>
+            </div>
+            <h3>Live price</h3>
+            <p>The bitFlyer spot BTC/JPY price, refreshed every 15 seconds — green when it ticks up, red when it ticks down.</p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7931a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+            </div>
+            <h3>Price alert</h3>
+            <p>Set any price you like. When BTC falls to it, the ticker plays a sound and shows a message — no staring at charts.</p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7931a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.6 2.5 3.9 5.7 3.9 9.5s-1.3 7-3.9 9.5c-2.6-2.5-3.9-5.7-3.9-9.5S9.4 5 12 2.5Z"/></svg>
+            </div>
+            <h3>Japanese &amp; English UI</h3>
+            <p>The full interface in Japanese or English — it follows your system language, or switch it yourself in the menu.</p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7931a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            </div>
+            <h3>Tray icon</h3>
+            <p>Lives in your system tray with the live price in its tooltip. Double-click to hide or show the window.</p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7931a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.66.78 1.2 1.44 1.44.27.1.56.07.86-.07Z"/></svg>
+            </div>
+            <h3>Your look</h3>
+            <p>Dark or light theme, compact or large size, adjustable opacity, and always-on-top — set it up the way you like it.</p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7931a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 5v6c0 4.9 3.2 8.4 7.5 10.5C16.3 19.4 19.5 15.9 19.5 11V5Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg>
+            </div>
+            <h3>Private by design</h3>
+            <p>No account, no API key, no data collection — the app only talks to bitFlyer's public price feed. <a href="https://sites.google.com/view/btcticker-privacy">Privacy policy</a></p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div class="links">
+          <a href="https://www.youtube.com/@NihonJFT">Made by NihonJFT</a>
+          <a href="https://github.com/arctichunterjp-ui/BTC-Ticker-JPY">Source code (MIT)</a>
+        </div>
+        <p>Not affiliated with bitFlyer. Not financial advice.</p>
+      </footer>
+
+    </div>
+
+    <script>
+      (function () {
+        var chip = document.getElementById('priceChip');
+        var value = document.getElementById('priceValue');
+        if (!chip || !value || !window.fetch) return;
+
+        function refresh() {
+          fetch('https://api.bitflyer.com/v1/ticker?product_code=BTC_JPY')
+            .then(function (res) {
+              if (!res.ok) throw new Error('bad response');
+              return res.json();
+            })
+            .then(function (data) {
+              var ltp = Number(data && data.ltp);
+              if (!ltp || !isFinite(ltp)) throw new Error('no price');
+              value.textContent = '¥' + Math.round(ltp).toLocaleString('en-US');
+              chip.classList.add('visible');
+            })
+            .catch(function () {
+              /* Keep the chip hidden if the price can't be loaded. */
+            });
+        }
+
+        refresh();
+        setInterval(refresh, 60000);
+      })();
+    </script>
+  </body>
+</html>
