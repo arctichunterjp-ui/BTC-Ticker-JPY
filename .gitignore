@@ -1,0 +1,15 @@
+# .NET build output
+bin/
+obj/
+publish/
+*.user
+
+# Packages and archives
+*.msix
+*.appx
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vs/
