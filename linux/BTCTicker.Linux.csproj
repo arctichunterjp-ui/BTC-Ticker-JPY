@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>BTCTicker</AssemblyName>
+    <RootNamespace>BTCTicker.LinuxApp</RootNamespace>
+    <Version>1.2.0</Version>
+    <!-- The alert rules, UI strings, settings and logger are shared with the Windows app. -->
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\app\AlertLogic.cs" Link="Shared\AlertLogic.cs" />
+    <Compile Include="..\app\Strings.cs" Link="Shared\Strings.cs" />
+    <Compile Include="..\app\UiSettings.cs" Link="Shared\UiSettings.cs" />
+    <Compile Include="..\app\Log.cs" Link="Shared\Log.cs" />
+    <EmbeddedResource Include="icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.5" />
+  </ItemGroup>
+</Project>

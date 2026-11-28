@@ -7,6 +7,7 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 Note: 1.1.0 was tagged on GitHub but never submitted to the Store, so this is the first Store update — it ships the 1.1.0 fixes together with everything below.
 
 ### Added
+- **Linux version** (`linux/`): the same app built with Avalonia, sharing the alert rules, settings, strings and logger with the Windows app. Live price, tray icon, themes, sizes and Japanese UI included; packages for linux-x64 and linux-arm64 are attached to each release.
 - **Japanese UI**: every label, menu, dialog and message in Japanese (Yu Gothic UI font). Right-click → *Display → Language*: Auto (follows Windows), English or 日本語.
 - **Tray icon**: the coin icon lives in the system tray with the live price as its tooltip. Double-click it (or right-click → *Show / hide ticker*) to hide or bring back the window, and when your alert fires it also pops a notification.
 - **Display options** (right-click → *Display*): Dark/Light theme, Compact/Large window size, opacity (100/90/75/50%), and an Always-on-top switch. Preferences are saved in `ui.txt` next to the other settings.

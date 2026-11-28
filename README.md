@@ -8,15 +8,17 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 
 ## Download
 
-### ➡ [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest)
+### ➡ [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest) — pick your OS:
 
-One zip for both ARM64 and x64 Windows 10/11 — no .NET install needed, everything is included.
+| Your computer | Download | Then |
+|---|---|---|
+| **Windows 10/11** (Intel or Snapdragon) | `BTCTicker-vX.Y.Z.zip` | Unzip, run **Install.bat** (auto-detects your CPU; Uninstall.bat removes it) |
+| **Linux x64** (most PCs) | `BTCTicker-vX.Y.Z-linux-x64.tar.gz` | Extract, run `./run.sh` |
+| **Linux ARM64** | `BTCTicker-vX.Y.Z-linux-arm64.tar.gz` | Extract, run `./run.sh` |
 
-1. Download `BTCTicker-vX.Y.Z.zip` from the link above
-2. Unzip it, open the folder, and run **Install.bat** — it detects your CPU, installs the ticker, and adds Start Menu + Startup shortcuts so it starts when you sign in
-3. To remove it later, run **Uninstall.bat**
+No .NET install needed — everything is included in each package.
 
-> **Note:** the GitHub build is unsigned, so Windows Smart App Control may block it. The **Microsoft Store** version — search **BTC Ticker JPY** (free) — is Microsoft-signed, never blocked, and is the recommended install once live. Older versions are on the [Releases page](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases).
+> **Windows note:** the GitHub build is unsigned, so Windows Smart App Control may block it. The **Microsoft Store** version — search **BTC Ticker JPY** (free) — is Microsoft-signed, never blocked, and is the recommended Windows install once live. Older versions are on the [Releases page](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases).
 
 ## What it does
 
@@ -39,12 +41,15 @@ When the price reaches your alert level:
 
 ![BTC Ticker JPY in its alert state](docs/screenshot-alert.jpg)
 
-## Two versions
+## Versions
 
 | Version | Folder | Needs |
 |---|---|---|
-| **Native app** (recommended) | `app/` | Windows 10/11 (ARM64 or x64) |
+| **Windows app** (recommended on Windows) | `app/` | Windows 10/11 (ARM64 or x64) |
+| **Linux app** | `linux/` | Any modern Linux desktop (x64 or ARM64) |
 | **PowerShell script** | `script/` | Windows PowerShell 5.1+ |
+
+The Windows and Linux apps share the same alert rules, settings files, UI strings and logger — only the window layer differs (WinForms on Windows, Avalonia on Linux).
 
 ### Native app
 
@@ -58,6 +63,17 @@ dotnet publish -c Release -r win-arm64 --self-contained true   # or win-x64
 ```
 
 To install a self-built copy, use `Install.bat` (copies the app to `%LOCALAPPDATA%\BTCTicker` and creates Start Menu + Startup shortcuts) and `Uninstall.bat` to remove it.
+
+### Linux app
+
+The easy way is the ready-made tarball — see **Download** above. Or build it yourself (requires the .NET 8 SDK):
+
+```bash
+cd linux
+dotnet publish -c Release -r linux-x64 --self-contained true   # or linux-arm64
+```
+
+Settings live in `~/.local/share/BTCTicker` (`settings.txt`, `ui.txt`, `error.log`). The alert sound plays through `paplay`/`aplay` when present. Tray-icon support depends on your desktop environment.
 
 ### PowerShell script
 

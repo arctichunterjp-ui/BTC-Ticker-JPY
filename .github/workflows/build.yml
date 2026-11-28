@@ -48,6 +48,26 @@ jobs:
           path: publish/${{ matrix.rid }}
           retention-days: 14
 
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish linux-x64
+        run: dotnet publish linux/BTCTicker.Linux.csproj -c Release -r linux-x64 --self-contained true -o publish/linux-x64
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: BTCTicker-linux-x64
+          path: publish/linux-x64
+          retention-days: 14
+
   # When a version tag (v1.2.0 etc.) is pushed, package both architectures into
   # one zip and publish it as a GitHub Release so anyone can just download it.
   release:
@@ -79,3 +99,35 @@ jobs:
         with:
           files: BTCTicker-*.zip
           generate_release_notes: true
+
+  # Linux packages for the same tag, built on Linux so file permissions survive.
+  release-linux:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Package Linux tarballs
+        run: |
+          ver="${{ github.ref_name }}"
+          for arch in x64 arm64; do
+            stage="stage/BTCTicker-linux-$arch"
+            mkdir -p "$stage"
+            dotnet publish linux/BTCTicker.Linux.csproj -c Release -r linux-$arch --self-contained true -o "$stage"
+            printf '#!/bin/sh\ncd "$(dirname "$0")"\nexec ./BTCTicker "$@"\n' > "$stage/run.sh"
+            chmod +x "$stage/run.sh" "$stage/BTCTicker"
+            cp linux/icon.png "$stage/btcticker.png"
+            tar -czf "BTCTicker-$ver-linux-$arch.tar.gz" -C stage "BTCTicker-linux-$arch"
+          done
+
+      - name: Attach to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BTCTicker-*-linux-*.tar.gz
