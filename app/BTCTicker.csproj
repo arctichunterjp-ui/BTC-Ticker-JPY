@@ -9,6 +9,10 @@
     <AssemblyName>BTCTicker</AssemblyName>
     <RootNamespace>BTCTicker</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <ApplicationIcon>BTCTicker.ico</ApplicationIcon>
+    <Version>1.2.0</Version>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="BTCTicker.ico" />
+  </ItemGroup>
 </Project>

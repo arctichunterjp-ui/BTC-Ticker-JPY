@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace BTCTicker
+{
+    /// <summary>
+    /// Display preferences, stored in ui.txt (key=value) in the settings folder.
+    /// Kept separate from settings.txt so the PowerShell script's one-number
+    /// settings file is untouched. All parsing is defensive: unknown or invalid
+    /// values fall back to defaults. No UI dependencies, so it can be unit-tested.
+    /// </summary>
+    public class UiSettings
+    {
+        public const string FileName = "ui.txt";
+
+        /// <summary>"auto", "en" or "ja".</summary>
+        public string Language = "auto";
+        /// <summary>"dark" or "light".</summary>
+        public string Theme = "dark";
+        /// <summary>"compact" or "large".</summary>
+        public string Size = "compact";
+        /// <summary>Window opacity, 50-100 (percent).</summary>
+        public int Opacity = 100;
+        /// <summary>Keep the ticker above other windows.</summary>
+        public bool TopMost = true;
+
+        /// <summary>Resolve a language setting to "en" or "ja" ("auto" follows Windows).</summary>
+        public static string ResolveLanguage(string language)
+        {
+            if (language == "en" || language == "ja") return language;
+            return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja" ? "ja" : "en";
+        }
+
+        public string ResolvedLanguage { get { return ResolveLanguage(Language); } }
+
+        public static UiSettings Load(string folder)
+        {
+            var s = new UiSettings();
+            try
+            {
+                string path = Path.Combine(folder, FileName);
+                if (!File.Exists(path)) return s;
+                var map = new Dictionary<string, string>();
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq > 0)
+                        map[line.Substring(0, eq).Trim().ToLowerInvariant()] =
+                            line.Substring(eq + 1).Trim().ToLowerInvariant();
+                }
+                string v;
+                if (map.TryGetValue("lang", out v) && (v == "auto" || v == "en" || v == "ja")) s.Language = v;
+                if (map.TryGetValue("theme", out v) && (v == "dark" || v == "light")) s.Theme = v;
+                if (map.TryGetValue("size", out v) && (v == "compact" || v == "large")) s.Size = v;
+                int op;
+                if (map.TryGetValue("opacity", out v) && int.TryParse(v, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out op))
+                    s.Opacity = Math.Min(100, Math.Max(50, op));
+                bool tm;
+                if (map.TryGetValue("topmost", out v) && bool.TryParse(v, out tm)) s.TopMost = tm;
+            }
+            catch { }
+            return s;
+        }
+
+        public void Save(string folder)
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+                File.WriteAllLines(Path.Combine(folder, FileName), new[]
+                {
+                    "lang=" + Language,
+                    "theme=" + Theme,
+                    "size=" + Size,
+                    "opacity=" + Opacity.ToString(CultureInfo.InvariantCulture),
+                    "topmost=" + (TopMost ? "true" : "false"),
+                });
+            }
+            catch { }
+        }
+    }
+}

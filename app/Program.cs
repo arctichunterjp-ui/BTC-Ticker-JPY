@@ -6,6 +6,7 @@ using System.IO;
 using System.Media;
 using System.Net.Http;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,7 +19,7 @@ namespace BTCTicker
         [STAThread]
         static void Main()
         {
-            // FIX: only one ticker at a time. The Store StartupTask and the Install.bat
+            // Only one ticker at a time. The Store StartupTask and the Install.bat
             // Startup shortcut could otherwise launch two stacked copies.
             bool created;
             using (var mutex = new Mutex(true, @"Local\BTCTicker.SingleInstance", out created))
@@ -38,6 +39,41 @@ namespace BTCTicker
         }
     }
 
+    /// <summary>Colour palette for one theme.</summary>
+    struct Palette
+    {
+        public Color Bg, Border, Price, Sub, Up, Down, Alert, Stale;
+
+        public static Palette For(string theme)
+        {
+            if (theme == "light")
+            {
+                return new Palette
+                {
+                    Bg = Color.FromArgb(243, 243, 243),
+                    Border = Color.FromArgb(205, 205, 205),
+                    Price = Color.FromArgb(27, 27, 27),
+                    Sub = Color.FromArgb(95, 95, 95),
+                    Up = Color.FromArgb(14, 122, 13),
+                    Down = Color.FromArgb(197, 43, 28),
+                    Alert = Color.FromArgb(157, 109, 0),
+                    Stale = Color.FromArgb(150, 150, 150),
+                };
+            }
+            return new Palette
+            {
+                Bg = Color.FromArgb(32, 32, 32),
+                Border = Color.FromArgb(62, 62, 62),
+                Price = Color.White,
+                Sub = Color.Silver,
+                Up = Color.LightGreen,
+                Down = Color.Salmon,
+                Alert = Color.Gold,
+                Stale = Color.Gray,
+            };
+        }
+    }
+
     class TickerForm : Form
     {
         const long DefaultAlertPrice = 9200000; // JPY; user can change it via the right-click menu
@@ -47,6 +83,9 @@ namespace BTCTicker
         const string PrivacyUrl = "https://sites.google.com/view/btcticker-privacy";
 
         readonly AlertState alert; // alert rules live in AlertLogic.cs (unit-tested)
+        readonly UiSettings ui;    // display preferences (ui.txt)
+        UiStrings S;               // text in the current language
+        Palette pal;               // colours in the current theme
 
         static string SettingsDir
         {
@@ -71,7 +110,7 @@ namespace BTCTicker
                     long v;
                     if (long.TryParse(File.ReadAllText(SettingsPath).Trim(), NumberStyles.Integer,
                             CultureInfo.InvariantCulture, out v) && v > 0)
-                        // FIX: clamp so a hand-edited value can't crash the NumericUpDown later.
+                        // Clamp so a hand-edited value can't crash the NumericUpDown later.
                         return Math.Min(Math.Max(v, MinAlertPrice), MaxAlertPrice);
                 }
             }
@@ -94,11 +133,14 @@ namespace BTCTicker
         readonly Label priceLabel = new Label();
         readonly Label subLabel = new Label();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        readonly NotifyIcon tray = new NotifyIcon();
+        ContextMenuStrip menu;
 
         long lastPrice = 0;
         DateTime lastSuccess = DateTime.MinValue;
         bool updating = false;
         bool offline = false;
+        bool uiReady = false;
         bool dragging = false;
         Point downScreen;
         Point downLoc;
@@ -106,58 +148,72 @@ namespace BTCTicker
         static HttpClient CreateHttp()
         {
             var h = new HttpClient();
-            // FIX: identify the app honestly instead of pretending to be Chrome.
+            // Identify the app honestly instead of pretending to be Chrome.
             string ver = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
             h.DefaultRequestHeaders.UserAgent.ParseAdd("BTCTicker/" + ver);
             h.Timeout = TimeSpan.FromSeconds(10);
             return h;
         }
 
+        static Icon LoadAppIcon()
+        {
+            try
+            {
+                using (var stream = Assembly.GetExecutingAssembly()
+                        .GetManifestResourceStream("BTCTicker.BTCTicker.ico"))
+                {
+                    if (stream != null) return new Icon(stream);
+                }
+            }
+            catch { }
+            return SystemIcons.Application;
+        }
+
+        string FontFamily { get { return ui.ResolvedLanguage == "ja" ? "Yu Gothic UI" : "Segoe UI"; } }
+        bool Large { get { return ui.Size == "large"; } }
+
         public TickerForm()
         {
             alert = new AlertState(LoadAlertPrice());
+            ui = UiSettings.Load(SettingsDir);
+            S = UiStrings.Get(ui.ResolvedLanguage);
+            pal = Palette.For(ui.Theme);
 
             SuspendLayout();
 
-            // FIX: scale the layout with Windows display scaling (125%/150%/200%).
-            // Before, the fonts grew but the window and labels did not, so text got clipped.
+            // Scale the layout with Windows display scaling (125%/150%/200%).
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
 
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
-            ClientSize = new Size(330, 74);
-            TopMost = true;
-            BackColor = Color.FromArgb(32, 32, 32);
+            TopMost = ui.TopMost;
+            Opacity = ui.Opacity / 100.0;
+            BackColor = pal.Bg;
             ShowInTaskbar = false;
-            Text = "BTC Ticker";
+            Text = "BTC Ticker JPY";
+            Icon appIcon = LoadAppIcon();
+            Icon = appIcon;
 
-            priceLabel.Location = new Point(10, 6);
-            priceLabel.Size = new Size(310, 34);
-            priceLabel.Font = new Font("Segoe UI", 17f, FontStyle.Bold);
-            priceLabel.ForeColor = Color.White;
+            priceLabel.ForeColor = pal.Price;
             priceLabel.AutoEllipsis = true;
             priceLabel.Text = "BTC  ---";
             Controls.Add(priceLabel);
 
-            subLabel.Location = new Point(12, 44);
-            subLabel.Size = new Size(310, 22);
-            subLabel.Font = new Font("Segoe UI", 9f);
-            subLabel.ForeColor = Color.Silver;
+            subLabel.ForeColor = pal.Sub;
             subLabel.AutoEllipsis = true;
-            subLabel.Text = "bitFlyer - connecting...";
+            subLabel.Text = S.Connecting;
             Controls.Add(subLabel);
 
-            var menu = new ContextMenuStrip();
-            menu.Items.Add("Set alert price...", null, (s, e) => ShowAlertPriceDialog());
-            menu.Items.Add("Reset position", null, (s, e) => { Location = DefaultLocation(); SavePosition(); });
-            menu.Items.Add("About...", null, (s, e) => ShowAbout());
-            menu.Items.Add("Open log folder", null, (s, e) => OpenLogFolder());
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Exit ticker", null, (s, e) => Close());
-            ContextMenuStrip = menu;
-            priceLabel.ContextMenuStrip = menu;
-            subLabel.ContextMenuStrip = menu;
+            ApplyFonts();
+            ApplyLayout();
+            RebuildMenu();
+
+            tray.Icon = appIcon;
+            tray.Text = "BTC Ticker JPY";
+            tray.ContextMenuStrip = menu;
+            tray.Visible = true;
+            tray.MouseDoubleClick += (s, e) => ToggleVisible();
 
             foreach (Control c in new Control[] { this, priceLabel, subLabel })
             {
@@ -172,10 +228,10 @@ namespace BTCTicker
             timer.Tick += async (s, e) => await UpdatePrice();
         }
 
-        // FIX: don't steal keyboard focus at sign-in or when the ticker appears.
+        // Don't steal keyboard focus at sign-in or when the ticker appears.
         protected override bool ShowWithoutActivation { get { return true; } }
 
-        // FIX: tool window = hidden from Alt+Tab, like a real taskbar widget.
+        // Tool window = hidden from Alt+Tab, like a real taskbar widget.
         protected override CreateParams CreateParams
         {
             get
@@ -190,8 +246,10 @@ namespace BTCTicker
         protected override async void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            ApplyRoundedCorners();
             // Size is final (DPI-scaled) here, so place the window now.
             Location = LoadPosition() ?? DefaultLocation();
+            uiReady = true;
             timer.Start();
             await UpdatePrice();
         }
@@ -199,8 +257,158 @@ namespace BTCTicker
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             timer.Stop();
+            tray.Visible = false;
+            tray.Dispose();
             SavePosition();
             base.OnFormClosing(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            using (var pen = new Pen(pal.Border))
+                e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+        }
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        void ApplyRoundedCorners()
+        {
+            try
+            {
+                // Windows 11 rounded corners (DWMWA_WINDOW_CORNER_PREFERENCE = 33, ROUND = 2).
+                if (Environment.OSVersion.Version.Build >= 22000)
+                {
+                    int pref = 2;
+                    DwmSetWindowAttribute(Handle, 33, ref pref, sizeof(int));
+                }
+            }
+            catch { }
+        }
+
+        void ApplyFonts()
+        {
+            var oldPrice = priceLabel.Font;
+            var oldSub = subLabel.Font;
+            priceLabel.Font = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
+            subLabel.Font = new Font(FontFamily, Large ? 11.5f : 9f);
+            oldPrice.Dispose();
+            oldSub.Dispose();
+        }
+
+        void ApplyLayout()
+        {
+            if (Large)
+            {
+                ClientSize = new Size(452, 102);
+                priceLabel.Location = new Point(14, 10);
+                priceLabel.Size = new Size(424, 48);
+                subLabel.Location = new Point(16, 66);
+                subLabel.Size = new Size(424, 26);
+            }
+            else
+            {
+                ClientSize = new Size(330, 74);
+                priceLabel.Location = new Point(10, 6);
+                priceLabel.Size = new Size(310, 34);
+                subLabel.Location = new Point(12, 44);
+                subLabel.Size = new Size(310, 22);
+            }
+        }
+
+        void ClampToScreen()
+        {
+            var area = Screen.FromControl(this).WorkingArea;
+            int x = Math.Min(Math.Max(Location.X, area.Left), Math.Max(area.Left, area.Right - Width));
+            int y = Math.Min(Math.Max(Location.Y, area.Top), Math.Max(area.Top, area.Bottom - Height));
+            Location = new Point(x, y);
+        }
+
+        /// <summary>Re-apply language, theme, size, opacity and topmost after a change.</summary>
+        void ApplyUi()
+        {
+            S = UiStrings.Get(ui.ResolvedLanguage);
+            pal = Palette.For(ui.Theme);
+            BackColor = pal.Bg;
+            TopMost = ui.TopMost;
+            Opacity = ui.Opacity / 100.0;
+            ApplyFonts();
+            ApplyLayout();
+            ClampToScreen();
+            Invalidate();
+            RebuildMenu();
+            if (uiReady) _ = UpdatePrice(); // re-render all text in the new language/colours
+        }
+
+        void ChangeUi(Action change)
+        {
+            change();
+            ui.Save(SettingsDir);
+            ApplyUi();
+            SavePosition();
+        }
+
+        static ToolStripMenuItem Radio(string text, bool isChecked, Action onClick)
+        {
+            var item = new ToolStripMenuItem(text);
+            item.Checked = isChecked;
+            item.Click += (s, e) => onClick();
+            return item;
+        }
+
+        static ToolStripMenuItem SubMenu(string text, params ToolStripItem[] items)
+        {
+            var item = new ToolStripMenuItem(text);
+            item.DropDownItems.AddRange(items);
+            return item;
+        }
+
+        void RebuildMenu()
+        {
+            var old = menu;
+            menu = new ContextMenuStrip();
+
+            menu.Items.Add(S.MenuSetAlert, null, (s, e) => ShowAlertPriceDialog());
+
+            var language = SubMenu(S.MenuLanguage,
+                Radio(S.MenuLangAuto, ui.Language == "auto", () => ChangeUi(() => ui.Language = "auto")),
+                Radio(S.MenuLangEn, ui.Language == "en", () => ChangeUi(() => ui.Language = "en")),
+                Radio(S.MenuLangJa, ui.Language == "ja", () => ChangeUi(() => ui.Language = "ja")));
+            var theme = SubMenu(S.MenuTheme,
+                Radio(S.MenuThemeDark, ui.Theme == "dark", () => ChangeUi(() => ui.Theme = "dark")),
+                Radio(S.MenuThemeLight, ui.Theme == "light", () => ChangeUi(() => ui.Theme = "light")));
+            var size = SubMenu(S.MenuSize,
+                Radio(S.MenuSizeCompact, ui.Size == "compact", () => ChangeUi(() => ui.Size = "compact")),
+                Radio(S.MenuSizeLarge, ui.Size == "large", () => ChangeUi(() => ui.Size = "large")));
+            var opacity = SubMenu(S.MenuOpacity,
+                Radio("100%", ui.Opacity == 100, () => ChangeUi(() => ui.Opacity = 100)),
+                Radio("90%", ui.Opacity == 90, () => ChangeUi(() => ui.Opacity = 90)),
+                Radio("75%", ui.Opacity == 75, () => ChangeUi(() => ui.Opacity = 75)),
+                Radio("50%", ui.Opacity == 50, () => ChangeUi(() => ui.Opacity = 50)));
+            var topMost = new ToolStripMenuItem(S.MenuAlwaysOnTop);
+            topMost.Checked = ui.TopMost;
+            topMost.Click += (s, e) => ChangeUi(() => ui.TopMost = !ui.TopMost);
+
+            menu.Items.Add(SubMenu(S.MenuDisplay, language, theme, size, opacity, topMost));
+            menu.Items.Add(S.MenuShowHide, null, (s, e) => ToggleVisible());
+            menu.Items.Add(S.MenuResetPosition, null, (s, e) => { Location = DefaultLocation(); SavePosition(); });
+            menu.Items.Add(S.MenuAbout, null, (s, e) => ShowAbout());
+            menu.Items.Add(S.MenuOpenLog, null, (s, e) => OpenLogFolder());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(S.MenuExit, null, (s, e) => Close());
+
+            ContextMenuStrip = menu;
+            priceLabel.ContextMenuStrip = menu;
+            subLabel.ContextMenuStrip = menu;
+            tray.ContextMenuStrip = menu;
+            if (old != null) old.Dispose();
+        }
+
+        void ToggleVisible()
+        {
+            if (Visible) Hide();
+            else { Show(); _ = UpdatePrice(); }
         }
 
         Point DefaultLocation()
@@ -210,7 +418,7 @@ namespace BTCTicker
             return new Point(area.Right - Width - margin, area.Bottom - Height - margin);
         }
 
-        // FIX: remember where the user dragged it, but only restore a spot that is
+        // Remember where the user dragged it, but only restore a spot that is
         // still on a connected monitor (e.g. after unplugging an external display).
         Point? LoadPosition()
         {
@@ -279,7 +487,7 @@ namespace BTCTicker
 
         async Task UpdatePrice()
         {
-            // FIX: the timer, startup and the alert dialog could start overlapping requests.
+            // The timer, startup and the alert dialog could start overlapping requests.
             if (updating) return;
             updating = true;
             try
@@ -291,30 +499,37 @@ namespace BTCTicker
                     if (price <= 0) throw new InvalidDataException("bad price");
 
                     string arrow = "";
-                    Color color = Color.White;
+                    Color color = pal.Price;
                     if (lastPrice > 0)
                     {
-                        if (price > lastPrice) { arrow = " ▲"; color = Color.LightGreen; }
-                        else if (price < lastPrice) { arrow = " ▼"; color = Color.Salmon; }
+                        if (price > lastPrice) { arrow = " ▲"; color = pal.Up; }
+                        else if (price < lastPrice) { arrow = " ▼"; color = pal.Down; }
                     }
                     priceLabel.ForeColor = color;
                     lastPrice = price;
                     lastSuccess = DateTime.Now;
                     if (offline) { Log.Write("Price update: connection restored"); offline = false; }
-                    priceLabel.Text = "BTC  ¥" + price.ToString("N0") + arrow;
+                    string priceText = "BTC  ¥" + price.ToString("N0") + arrow;
+                    priceLabel.Text = priceText;
+                    try { tray.Text = priceText.Length > 63 ? priceText.Substring(0, 63) : priceText; }
+                    catch { }
 
                     var result = alert.Evaluate(price);
                     if (result.AtAlert)
                     {
-                        subLabel.ForeColor = Color.Gold;
-                        subLabel.Text = "AT YOUR ALERT PRICE - check bitFlyer";
-                        if (result.ShouldBeep) PlayAlert();
+                        subLabel.ForeColor = pal.Alert;
+                        subLabel.Text = S.AtAlert;
+                        if (result.ShouldBeep)
+                        {
+                            PlayAlert();
+                            ShowBalloon(price);
+                        }
                     }
                     else
                     {
-                        subLabel.ForeColor = Color.Silver;
-                        subLabel.Text = "bitFlyer spot - alert ¥" + alert.AlertPrice.ToString("N0") +
-                                        " is " + result.PercentAbove.ToString("0.0") + "% below";
+                        subLabel.ForeColor = pal.Sub;
+                        subLabel.Text = string.Format(S.SpotBelowFormat,
+                            alert.AlertPrice.ToString("N0"), result.PercentAbove.ToString("0.0"));
                     }
                 }
             }
@@ -324,19 +539,19 @@ namespace BTCTicker
                 if (!offline) Log.Error("Price update", ex);
                 offline = true;
 
-                // FIX: make it obvious the shown price is stale instead of silently keeping it.
-                subLabel.ForeColor = Color.Silver;
+                // Make it obvious the shown price is stale instead of silently keeping it.
+                subLabel.ForeColor = pal.Sub;
                 if (lastPrice > 0)
                 {
-                    priceLabel.ForeColor = Color.Gray;
+                    priceLabel.ForeColor = pal.Stale;
                     int mins = (int)(DateTime.Now - lastSuccess).TotalMinutes;
                     subLabel.Text = mins < 1
-                        ? "Offline - retrying... (price may be stale)"
-                        : "Offline - last update " + mins + " min ago, retrying...";
+                        ? S.OfflineRetrying
+                        : string.Format(S.OfflineLastUpdateFormat, mins);
                 }
                 else
                 {
-                    subLabel.Text = "bitFlyer - connection retrying...";
+                    subLabel.Text = S.Retrying;
                 }
             }
             finally
@@ -345,14 +560,26 @@ namespace BTCTicker
             }
         }
 
+        void ShowBalloon(long price)
+        {
+            try
+            {
+                tray.ShowBalloonTip(5000, "BTC Ticker JPY",
+                    string.Format(S.BalloonTextFormat, price.ToString("N0")), ToolTipIcon.Info);
+            }
+            catch { }
+        }
+
         void ShowAlertPriceDialog()
         {
+            if (!Visible) Show();
             using (var dlg = new Form())
             {
                 dlg.SuspendLayout();
                 dlg.AutoScaleDimensions = new SizeF(96F, 96F);
                 dlg.AutoScaleMode = AutoScaleMode.Dpi;
-                dlg.Text = "Set alert price";
+                dlg.Font = new Font(FontFamily, 9f);
+                dlg.Text = S.DialogTitle;
                 dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dlg.StartPosition = FormStartPosition.CenterScreen;
                 dlg.ClientSize = new Size(290, 120);
@@ -362,7 +589,7 @@ namespace BTCTicker
                 dlg.TopMost = true;
 
                 var label = new Label();
-                label.Text = "Alert me when BTC/JPY falls to:";
+                label.Text = S.DialogLabel;
                 label.Location = new Point(16, 14);
                 label.Size = new Size(260, 20);
                 dlg.Controls.Add(label);
@@ -391,7 +618,7 @@ namespace BTCTicker
                 dlg.Controls.Add(ok);
 
                 var cancel = new Button();
-                cancel.Text = "Cancel";
+                cancel.Text = S.Cancel;
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Location = new Point(192, 80);
                 cancel.Size = new Size(80, 28);
@@ -414,12 +641,8 @@ namespace BTCTicker
         {
             string ver = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
             var r = MessageBox.Show(this,
-                "BTC Ticker JPY  v" + ver + "\n\n" +
-                "Live BTC/JPY price from the public bitFlyer API.\n" +
-                "Not affiliated with bitFlyer. Prices may be delayed; not financial advice.\n" +
-                "No account, no tracking.\n\n" +
-                "Open the privacy policy?",
-                "About BTC Ticker", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                string.Format(S.AboutBodyFormat, ver),
+                S.AboutTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r == DialogResult.Yes)
             {
                 try { Process.Start(new ProcessStartInfo(PrivacyUrl) { UseShellExecute = true }); }

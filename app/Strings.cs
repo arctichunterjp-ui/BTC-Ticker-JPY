@@ -1,0 +1,131 @@
+namespace BTCTicker
+{
+    /// <summary>
+    /// All user-visible text in English and Japanese. Kept free of UI code so a
+    /// unit test can check that both languages cover every string.
+    /// Format strings use {0}, {1} placeholders.
+    /// </summary>
+    public class UiStrings
+    {
+        public string Connecting;
+        public string AtAlert;
+        public string SpotBelowFormat;      // {0} = alert price, {1} = percent
+        public string OfflineRetrying;
+        public string OfflineLastUpdateFormat; // {0} = minutes
+        public string Retrying;
+        public string MenuSetAlert;
+        public string MenuDisplay;
+        public string MenuLanguage;
+        public string MenuLangAuto;
+        public string MenuLangEn;
+        public string MenuLangJa;
+        public string MenuTheme;
+        public string MenuThemeDark;
+        public string MenuThemeLight;
+        public string MenuSize;
+        public string MenuSizeCompact;
+        public string MenuSizeLarge;
+        public string MenuOpacity;
+        public string MenuAlwaysOnTop;
+        public string MenuShowHide;
+        public string MenuResetPosition;
+        public string MenuAbout;
+        public string MenuOpenLog;
+        public string MenuExit;
+        public string DialogTitle;
+        public string DialogLabel;
+        public string Cancel;
+        public string AboutTitle;
+        public string AboutBodyFormat;      // {0} = version
+        public string BalloonTextFormat;    // {0} = price reached
+
+        public static UiStrings Get(string lang)
+        {
+            return lang == "ja" ? Japanese() : English();
+        }
+
+        static UiStrings English()
+        {
+            return new UiStrings
+            {
+                Connecting = "bitFlyer - connecting...",
+                AtAlert = "AT YOUR ALERT PRICE - check bitFlyer",
+                SpotBelowFormat = "bitFlyer spot - alert ¥{0} is {1}% below",
+                OfflineRetrying = "Offline - retrying... (price may be stale)",
+                OfflineLastUpdateFormat = "Offline - last update {0} min ago, retrying...",
+                Retrying = "bitFlyer - connection retrying...",
+                MenuSetAlert = "Set alert price...",
+                MenuDisplay = "Display",
+                MenuLanguage = "Language",
+                MenuLangAuto = "Auto (Windows)",
+                MenuLangEn = "English",
+                MenuLangJa = "日本語",
+                MenuTheme = "Theme",
+                MenuThemeDark = "Dark",
+                MenuThemeLight = "Light",
+                MenuSize = "Size",
+                MenuSizeCompact = "Compact",
+                MenuSizeLarge = "Large",
+                MenuOpacity = "Opacity",
+                MenuAlwaysOnTop = "Always on top",
+                MenuShowHide = "Show / hide ticker",
+                MenuResetPosition = "Reset position",
+                MenuAbout = "About...",
+                MenuOpenLog = "Open log folder",
+                MenuExit = "Exit ticker",
+                DialogTitle = "Set alert price",
+                DialogLabel = "Alert me when BTC/JPY falls to:",
+                Cancel = "Cancel",
+                AboutTitle = "About BTC Ticker",
+                AboutBodyFormat = "BTC Ticker JPY  v{0}\n\n" +
+                    "Live BTC/JPY price from the public bitFlyer API.\n" +
+                    "Not affiliated with bitFlyer. Prices may be delayed; not financial advice.\n" +
+                    "No account, no tracking.\n\n" +
+                    "Open the privacy policy?",
+                BalloonTextFormat = "BTC reached your alert price: ¥{0}",
+            };
+        }
+
+        static UiStrings Japanese()
+        {
+            return new UiStrings
+            {
+                Connecting = "bitFlyer - 接続中...",
+                AtAlert = "アラート価格に到達 - bitFlyerを確認",
+                SpotBelowFormat = "bitFlyer現物 - アラート ¥{0} まであと {1}%",
+                OfflineRetrying = "オフライン - 再接続中...（価格が古い場合があります）",
+                OfflineLastUpdateFormat = "オフライン - 最終更新 {0}分前、再接続中...",
+                Retrying = "bitFlyer - 接続を再試行中...",
+                MenuSetAlert = "アラート価格を設定...",
+                MenuDisplay = "表示",
+                MenuLanguage = "言語",
+                MenuLangAuto = "自動（Windows）",
+                MenuLangEn = "English",
+                MenuLangJa = "日本語",
+                MenuTheme = "テーマ",
+                MenuThemeDark = "ダーク",
+                MenuThemeLight = "ライト",
+                MenuSize = "サイズ",
+                MenuSizeCompact = "コンパクト",
+                MenuSizeLarge = "大",
+                MenuOpacity = "不透明度",
+                MenuAlwaysOnTop = "常に手前に表示",
+                MenuShowHide = "表示 / 非表示",
+                MenuResetPosition = "位置をリセット",
+                MenuAbout = "バージョン情報...",
+                MenuOpenLog = "ログフォルダーを開く",
+                MenuExit = "終了",
+                DialogTitle = "アラート価格の設定",
+                DialogLabel = "BTC/JPY が次の価格まで下がったら通知：",
+                Cancel = "キャンセル",
+                AboutTitle = "BTC Ticker について",
+                AboutBodyFormat = "BTC Ticker JPY  v{0}\n\n" +
+                    "bitFlyer の公開APIから BTC/JPY の現在価格を表示します。\n" +
+                    "bitFlyer とは関係のない非公式アプリです。価格は遅延する場合があります。投資助言ではありません。\n" +
+                    "アカウント不要、追跡なし。\n\n" +
+                    "プライバシーポリシーを開きますか？",
+                BalloonTextFormat = "アラート価格に到達しました： ¥{0}",
+            };
+        }
+    }
+}

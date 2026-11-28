@@ -10,6 +10,8 @@
     <!-- Test the app's alert rules directly. AlertLogic.cs has no WinForms dependency,
          so the tests run on any OS without referencing the WinForms app. -->
     <Compile Include="..\..\app\AlertLogic.cs" Link="AlertLogic.cs" />
+    <Compile Include="..\..\app\UiSettings.cs" Link="UiSettings.cs" />
+    <Compile Include="..\..\app\Strings.cs" Link="Strings.cs" />
   </ItemGroup>
 
   <ItemGroup>

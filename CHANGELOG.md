@@ -2,13 +2,20 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
-## [Unreleased]
+## [1.2.0] - 2026-11-28
+
+Note: 1.1.0 was tagged on GitHub but never submitted to the Store, so this is the first Store update — it ships the 1.1.0 fixes together with everything below.
 
 ### Added
+- **Japanese UI**: every label, menu, dialog and message in Japanese (Yu Gothic UI font). Right-click → *Display → Language*: Auto (follows Windows), English or 日本語.
+- **Tray icon**: the coin icon lives in the system tray with the live price as its tooltip. Double-click it (or right-click → *Show / hide ticker*) to hide or bring back the window, and when your alert fires it also pops a notification.
+- **Display options** (right-click → *Display*): Dark/Light theme, Compact/Large window size, opacity (100/90/75/50%), and an Always-on-top switch. Preferences are saved in `ui.txt` next to the other settings.
 - **Error log**: failures (network errors, settings read/write problems, crashes) are written to `error.log` in the settings folder, capped at ~256 KB. Network outages log one line when they start and one when the connection comes back. Right-click → *Open log folder* to find it.
-- **Unit tests** for the price-alert rules (`tests/BTCTicker.Tests`), run by GitHub Actions before every build.
+- **Unit tests** for the alert rules, UI settings and language strings (`tests/BTCTicker.Tests`), run by GitHub Actions before every build.
+- The app now has a proper icon (the Bitcoin-orange coin) instead of the default one.
 
 ### Changed
+- **Modern look**: Windows 11 rounded corners and a subtle border in both themes.
 - The alert rules moved out of the window code into `app/AlertLogic.cs` so they can be tested. Behaviour is unchanged.
 
 ### Fixed
