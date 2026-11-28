@@ -4,6 +4,10 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 
 ## [1.1.0] - 2026-11-28
 
+### Packaging
+- Separate Store manifests per architecture (`packaging/AppxManifest.arm64.xml`, `packaging/AppxManifest.x64.xml`) so the x64 package is no longer labelled ARM64, and the package logo assets are committed under `packaging/Assets/`.
+- README no longer claims the Store version shares its alert price with the script — Store apps keep settings in a private folder.
+
 ### Fixed
 - **Repeated alert beeping**: the alert now re-arms only after the price rises 0.5% above the alert price, so a price bouncing around the alert level no longer beeps on almost every refresh.
 - **Clipped text at high display scaling**: the app is now per-monitor DPI-aware and scales its layout at 125%/150%/200% scaling.

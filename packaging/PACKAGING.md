@@ -14,6 +14,16 @@ This folder holds everything needed to rebuild the Microsoft Store packages, so 
   - Store ID: `9NTM8F16ZR3G`
 - **Version**: bump `Version` in **both** manifests for every Store submission (e.g. `1.1.0.0`) and keep it in step with `<Version>` in `app/BTCTicker.csproj` and the CHANGELOG.
 - The manifest declares a startup task (`BTCTickerStartup`, enabled) so the Store version starts at sign-in, and the `runFullTrust` + `internetClient` capabilities.
-- Packages are built with Microsoft's `makemsix` tool from a layout folder (manifest + Assets + the published exe and its runtime files) and are left **unsigned** — Microsoft signs the package during Store certification.
+- Packages are built from a layout folder (manifest + Assets + the published exe and its runtime files) and are left **unsigned** — Microsoft signs the package during Store certification.
 - Build one package per architecture: `BTCTickerJPY_<version>_arm64.msix` and `BTCTickerJPY_<version>_x64.msix`, then upload both in Partner Center.
+
+## Building a package
+
+For each architecture (`arm64` or `x64`):
+
+1. Publish the app into a layout folder:
+   `dotnet publish app/BTCTicker.csproj -c Release -r win-<arch> --self-contained true -o layout-<arch>`
+2. Copy the matching manifest into the layout as `AppxManifest.xml` (the two manifests are identical except for `ProcessorArchitecture` — when you change one, change the other).
+3. Copy `packaging/Assets/` into the layout as `layout-<arch>/Assets/`.
+4. Pack it: `makeappx pack /d layout-<arch> /p BTCTickerJPY_<version>_<arch>.msix` on Windows, or Microsoft's `makemsix` tool on other systems.
 - **Settings note**: the manifest does not disable file-system virtualization, so the Store version keeps its settings in its own private app folder and does not share `settings.txt` with the script / Install.bat app.
