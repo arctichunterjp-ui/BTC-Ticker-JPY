@@ -95,7 +95,7 @@ jobs:
           Compress-Archive -Path $stage -DestinationPath "BTCTicker-$ver.zip"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: BTCTicker-*.zip
           generate_release_notes: true
@@ -153,7 +153,7 @@ jobs:
           done
 
       - name: Attach to the GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: BTCTicker-*-linux-*.tar.gz
           prerelease: ${{ contains(github.ref_name, '-') }}
