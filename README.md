@@ -6,6 +6,8 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue) ![Built with](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple) [![Build](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml/badge.svg)](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml)
 
+**Website: [arctichunterjp-ui.github.io/BTC-Ticker-JPY](https://arctichunterjp-ui.github.io/BTC-Ticker-JPY/)**
+
 ## Download
 
 ### ➡ [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest) — pick your OS:
