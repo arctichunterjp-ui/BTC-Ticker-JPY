@@ -8,4 +8,4 @@
 - [ ] Both the Windows and Linux apps still build (CI checks this)
 - [ ] User-facing changes are added to `CHANGELOG.md` under *Unreleased*
 - [ ] New UI text is in `Strings.cs` in both English and Japanese
-- [ ] Shared behaviour changed in the shared files (`AlertLogic.cs`, `Strings.cs`, `UiSettings.cs`, `Log.cs`), not copied per app
+- [ ] Shared behaviour changed in the core library (`core/`), not copied per app

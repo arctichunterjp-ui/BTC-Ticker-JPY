@@ -110,6 +110,8 @@ If the ticker stops updating or misbehaves, right-click → *Open log folder* an
 
 ## Development
 
+The shared logic (alert rules, UI strings, settings, logger) lives in the **BTCTicker.Core** library in `core/`, used by both apps and published as a NuGet package on [GitHub Packages](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/pkgs/nuget/BTCTicker.Core) — see `core/PackageREADME.md` for how to consume it.
+
 Run the unit tests for the alert rules (any OS, .NET 8 SDK):
 
 ```

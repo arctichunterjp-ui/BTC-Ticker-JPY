@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>BTCTicker.Core</AssemblyName>
+    <RootNamespace>BTCTicker</RootNamespace>
+    <Version>1.2.0</Version>
+
+    <!-- NuGet package metadata (published to GitHub Packages) -->
+    <PackageId>BTCTicker.Core</PackageId>
+    <Authors>NihonJFT</Authors>
+    <Description>The shared core of BTC Ticker JPY: bitFlyer BTC/JPY alert rules (with re-arm hysteresis), bilingual UI strings (English/Japanese), display settings, and a small rotating error log. No UI dependencies — used by both the Windows and Linux apps.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/arctichunterjp-ui/BTC-Ticker-JPY</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/arctichunterjp-ui/BTC-Ticker-JPY</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>bitcoin;bitflyer;btc-jpy;price-alert;ticker</PackageTags>
+    <PackageReadmeFile>PackageREADME.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="PackageREADME.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

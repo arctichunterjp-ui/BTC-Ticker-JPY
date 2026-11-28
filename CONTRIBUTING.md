@@ -26,7 +26,7 @@ dotnet publish -c Release -r linux-x64 --self-contained true   # or linux-arm64
 dotnet test tests/BTCTicker.Tests/BTCTicker.Tests.csproj
 ```
 
-The Windows and Linux apps share `AlertLogic.cs`, `Strings.cs`, `UiSettings.cs` and `Log.cs` (in `app/`, linked into the Linux project). If you change shared behaviour, change it there so both apps stay in step, and add or update the unit tests.
+The Windows and Linux apps share the **BTCTicker.Core** library (`core/` — `AlertLogic.cs`, `Strings.cs`, `UiSettings.cs`, `Log.cs`), which is also published as a NuGet package. If you change shared behaviour, change it there so both apps stay in step, and add or update the unit tests.
 
 ## Pull requests
 

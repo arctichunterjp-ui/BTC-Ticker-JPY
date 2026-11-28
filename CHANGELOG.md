@@ -2,6 +2,14 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [Unreleased]
+
+### Changed
+- The shared code (alert rules, UI strings, settings, logger) moved from `app/` into its own **BTCTicker.Core** library project (`core/`). The Windows app, Linux app and tests now reference it as a project instead of compiling linked copies. No behaviour changes.
+
+### Added
+- **BTCTicker.Core NuGet package** published to GitHub Packages with each release, so the alert/settings code can be reused by other projects.
+
 ## [1.2.0] - 2026-11-28
 
 Note: 1.1.0 was tagged on GitHub but never submitted to the Store, so this is the first Store update — it ships the 1.1.0 fixes together with everything below.

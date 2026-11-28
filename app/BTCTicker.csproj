@@ -15,4 +15,8 @@
   <ItemGroup>
     <EmbeddedResource Include="BTCTicker.ico" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Alert rules, UI strings, settings and logger live in the shared core library. -->
+    <ProjectReference Include="..\core\BTCTicker.Core.csproj" />
+  </ItemGroup>
 </Project>

@@ -7,11 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Test the app's alert rules directly. AlertLogic.cs has no WinForms dependency,
-         so the tests run on any OS without referencing the WinForms app. -->
-    <Compile Include="..\..\app\AlertLogic.cs" Link="AlertLogic.cs" />
-    <Compile Include="..\..\app\UiSettings.cs" Link="UiSettings.cs" />
-    <Compile Include="..\..\app\Strings.cs" Link="Strings.cs" />
+    <!-- Test the shared core library (alert rules, strings, settings).
+         It has no UI dependency, so the tests run on any OS. -->
+    <ProjectReference Include="..\..\core\BTCTicker.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -9,6 +9,10 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "nuget"
+    directory: "/core"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "nuget"
     directory: "/linux"
     schedule:
       interval: "weekly"

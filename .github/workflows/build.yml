@@ -103,6 +103,28 @@ jobs:
           # plain version tags publish as stable releases.
           prerelease: ${{ contains(github.ref_name, '-') }}
 
+  # Publish the shared core library to GitHub Packages on version tags.
+  publish-core:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Pack and publish BTCTicker.Core
+        run: |
+          ver="${{ github.ref_name }}"
+          ver="${ver#v}"
+          dotnet pack core/BTCTicker.Core.csproj -c Release -p:Version="$ver" -o nupkg
+          dotnet nuget push "nupkg/*.nupkg" --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate
+
   # Linux packages for the same tag, built on Linux so file permissions survive.
   release-linux:
     if: startsWith(github.ref, 'refs/tags/v')

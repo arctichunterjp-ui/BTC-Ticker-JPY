@@ -12,10 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\app\AlertLogic.cs" Link="Shared\AlertLogic.cs" />
-    <Compile Include="..\app\Strings.cs" Link="Shared\Strings.cs" />
-    <Compile Include="..\app\UiSettings.cs" Link="Shared\UiSettings.cs" />
-    <Compile Include="..\app\Log.cs" Link="Shared\Log.cs" />
+    <!-- Alert rules, UI strings, settings and logger live in the shared core library. -->
+    <ProjectReference Include="..\core\BTCTicker.Core.csproj" />
     <EmbeddedResource Include="icon.png" />
   </ItemGroup>
 
