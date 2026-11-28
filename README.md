@@ -49,6 +49,18 @@ The alert price is stored in `%LOCALAPPDATA%\BTCTicker\settings.txt`, shared by 
 
 The Microsoft Store (MSIX) version stores its settings in its own private app folder instead — Windows redirects Store apps' local data — so the Store version does **not** share the alert price with the script. Set the price once inside whichever version you use.
 
+## Troubleshooting
+
+If the ticker stops updating or misbehaves, right-click → *Open log folder* and look at `error.log`. Include it when reporting a problem.
+
+## Development
+
+Run the unit tests for the alert rules (any OS, .NET 8 SDK):
+
+```
+dotnet test tests/BTCTicker.Tests/BTCTicker.Tests.csproj
+```
+
 ## License
 
 MIT — see `LICENSE`.

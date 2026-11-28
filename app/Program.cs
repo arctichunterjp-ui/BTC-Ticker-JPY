@@ -25,6 +25,11 @@ namespace BTCTicker
             {
                 if (!created) return;
 
+                // Log crashes instead of losing them.
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += (s, e) => Log.Error("Unhandled (UI thread)", e.Exception);
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Error("Unhandled", e.ExceptionObject as Exception);
+
                 Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -38,11 +43,10 @@ namespace BTCTicker
         const long DefaultAlertPrice = 9200000; // JPY; user can change it via the right-click menu
         const long MinAlertPrice = 1;
         const long MaxAlertPrice = 1000000000;
-        const double RearmMargin = 0.005; // price must rise 0.5% above the alert before it can fire again
         const string ApiUrl = "https://api.bitflyer.com/v1/ticker?product_code=BTC_JPY";
         const string PrivacyUrl = "https://sites.google.com/view/btcticker-privacy";
 
-        long alertPrice;
+        readonly AlertState alert; // alert rules live in AlertLogic.cs (unit-tested)
 
         static string SettingsDir
         {
@@ -71,7 +75,7 @@ namespace BTCTicker
                         return Math.Min(Math.Max(v, MinAlertPrice), MaxAlertPrice);
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Error("Load settings", ex); }
             return DefaultAlertPrice;
         }
 
@@ -80,9 +84,9 @@ namespace BTCTicker
             try
             {
                 Directory.CreateDirectory(SettingsDir);
-                File.WriteAllText(SettingsPath, alertPrice.ToString(CultureInfo.InvariantCulture));
+                File.WriteAllText(SettingsPath, alert.AlertPrice.ToString(CultureInfo.InvariantCulture));
             }
-            catch { }
+            catch (Exception ex) { Log.Error("Save settings", ex); }
         }
 
         static readonly HttpClient Http = CreateHttp();
@@ -93,8 +97,8 @@ namespace BTCTicker
 
         long lastPrice = 0;
         DateTime lastSuccess = DateTime.MinValue;
-        bool alerted = false;
         bool updating = false;
+        bool offline = false;
         bool dragging = false;
         Point downScreen;
         Point downLoc;
@@ -111,7 +115,7 @@ namespace BTCTicker
 
         public TickerForm()
         {
-            alertPrice = LoadAlertPrice();
+            alert = new AlertState(LoadAlertPrice());
 
             SuspendLayout();
 
@@ -148,6 +152,7 @@ namespace BTCTicker
             menu.Items.Add("Set alert price...", null, (s, e) => ShowAlertPriceDialog());
             menu.Items.Add("Reset position", null, (s, e) => { Location = DefaultLocation(); SavePosition(); });
             menu.Items.Add("About...", null, (s, e) => ShowAbout());
+            menu.Items.Add("Open log folder", null, (s, e) => OpenLogFolder());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit ticker", null, (s, e) => Close());
             ContextMenuStrip = menu;
@@ -295,34 +300,30 @@ namespace BTCTicker
                     priceLabel.ForeColor = color;
                     lastPrice = price;
                     lastSuccess = DateTime.Now;
+                    if (offline) { Log.Write("Price update: connection restored"); offline = false; }
                     priceLabel.Text = "BTC  ¥" + price.ToString("N0") + arrow;
 
-                    if (price <= alertPrice)
+                    var result = alert.Evaluate(price);
+                    if (result.AtAlert)
                     {
                         subLabel.ForeColor = Color.Gold;
                         subLabel.Text = "AT YOUR ALERT PRICE - check bitFlyer";
-                        if (!alerted)
-                        {
-                            alerted = true;
-                            PlayAlert();
-                        }
+                        if (result.ShouldBeep) PlayAlert();
                     }
                     else
                     {
-                        // FIX: hysteresis. Before, a price bouncing ¥1 around the alert level
-                        // re-armed and beeped 3 times on almost every refresh.
-                        if (price > alertPrice * (1 + RearmMargin))
-                            alerted = false;
-
                         subLabel.ForeColor = Color.Silver;
-                        double pct = Math.Round((price - alertPrice) / (double)price * 100, 1);
-                        subLabel.Text = "bitFlyer spot - alert ¥" + alertPrice.ToString("N0") +
-                                        " is " + pct.ToString("0.0") + "% below";
+                        subLabel.Text = "bitFlyer spot - alert ¥" + alert.AlertPrice.ToString("N0") +
+                                        " is " + result.PercentAbove.ToString("0.0") + "% below";
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                // Log only the first failure of an outage, not one line every 15 seconds.
+                if (!offline) Log.Error("Price update", ex);
+                offline = true;
+
                 // FIX: make it obvious the shown price is stale instead of silently keeping it.
                 subLabel.ForeColor = Color.Silver;
                 if (lastPrice > 0)
@@ -373,7 +374,7 @@ namespace BTCTicker
                 num.Maximum = MaxAlertPrice;
                 num.Increment = 10000;
                 num.ThousandsSeparator = true;
-                num.Value = Math.Min(Math.Max(alertPrice, MinAlertPrice), MaxAlertPrice);
+                num.Value = Math.Min(Math.Max(alert.AlertPrice, MinAlertPrice), MaxAlertPrice);
                 dlg.Controls.Add(num);
 
                 var yen = new Label();
@@ -402,8 +403,7 @@ namespace BTCTicker
 
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {
-                    alertPrice = (long)num.Value;
-                    alerted = false;
+                    alert.SetAlertPrice((long)num.Value);
                     SaveAlertPrice();
                     _ = UpdatePrice();
                 }
@@ -425,6 +425,16 @@ namespace BTCTicker
                 try { Process.Start(new ProcessStartInfo(PrivacyUrl) { UseShellExecute = true }); }
                 catch { }
             }
+        }
+
+        void OpenLogFolder()
+        {
+            try
+            {
+                Directory.CreateDirectory(Log.Folder);
+                Process.Start(new ProcessStartInfo(Log.Folder) { UseShellExecute = true });
+            }
+            catch (Exception ex) { Log.Error("Open log folder", ex); }
         }
 
         void PlayAlert()

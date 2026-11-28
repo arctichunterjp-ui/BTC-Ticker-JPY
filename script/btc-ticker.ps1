@@ -61,15 +61,27 @@ $form.ContextMenuStrip = $menu
 $priceLabel.ContextMenuStrip = $menu
 $subLabel.ContextMenuStrip = $menu
 
-# Drag to move (borderless window)
-$dragging = $false
-$dragStart = $null
-$form.add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $script:dragging = $true; $script:dragStart = New-Object System.Drawing.Point($e.X, $e.Y) } })
-$form.add_MouseMove({ param($s, $e) if ($script:dragging) { $form.Location = New-Object System.Drawing.Point(($form.Left + $e.X - $script:dragStart.X), ($form.Top + $e.Y - $script:dragStart.Y)) } })
-$form.add_MouseUp({ $script:dragging = $false })
-$priceLabel.add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $script:dragging = $true; $script:dragStart = New-Object System.Drawing.Point(($e.X + 10), ($e.Y + 6)) } })
-$priceLabel.add_MouseMove({ param($s, $e) if ($script:dragging) { $form.Location = New-Object System.Drawing.Point(($form.Left + $e.X - $script:dragStart.X), ($form.Top + $e.Y - $script:dragStart.Y)) } })
-$priceLabel.add_MouseUp({ $script:dragging = $false })
+# Drag to move (borderless window). Uses screen coordinates, like the app, so the
+# window doesn't jump when the drag starts and works from either line of text.
+$script:dragging = $false
+$script:downScreen = $null
+$script:downLoc = $null
+foreach ($c in @($form, $priceLabel, $subLabel)) {
+    $c.add_MouseDown({ param($s, $e)
+        if ($e.Button -eq "Left") {
+            $script:dragging = $true
+            $script:downScreen = [System.Windows.Forms.Cursor]::Position
+            $script:downLoc = $form.Location
+        } })
+    $c.add_MouseMove({
+        if ($script:dragging) {
+            $p = [System.Windows.Forms.Cursor]::Position
+            $form.Location = New-Object System.Drawing.Point(
+                ($script:downLoc.X + $p.X - $script:downScreen.X),
+                ($script:downLoc.Y + $p.Y - $script:downScreen.Y))
+        } })
+    $c.add_MouseUp({ $script:dragging = $false })
+}
 
 $script:lastPrice = 0
 $script:alerted = $false
@@ -132,11 +144,20 @@ function Show-AlertPriceDialog {
     $dlg.Dispose()
 }
 
+# Play the alert sound 3 times, 700 ms apart, without freezing the window
+# (Start-Sleep here used to block the UI for about 2 seconds).
+$script:beepsLeft = 0
+$beepTimer = New-Object System.Windows.Forms.Timer
+$beepTimer.Interval = 700
+$beepTimer.add_Tick({
+    [System.Media.SystemSounds]::Exclamation.Play()
+    $script:beepsLeft--
+    if ($script:beepsLeft -le 0) { $beepTimer.Stop() }
+})
 function Play-Alert {
-    for ($i = 0; $i -lt 3; $i++) {
-        [System.Media.SystemSounds]::Exclamation.Play()
-        Start-Sleep -Milliseconds 700
-    }
+    [System.Media.SystemSounds]::Exclamation.Play()
+    $script:beepsLeft = 2
+    $beepTimer.Start()
 }
 
 function Update-Price {

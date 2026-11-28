@@ -10,7 +10,21 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run unit tests
+        run: dotnet test tests/BTCTicker.Tests/BTCTicker.Tests.csproj -c Release
+
   build:
+    needs: test
     runs-on: windows-latest
     strategy:
       matrix:

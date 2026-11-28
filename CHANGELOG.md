@@ -2,6 +2,19 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [Unreleased]
+
+### Added
+- **Error log**: failures (network errors, settings read/write problems, crashes) are written to `error.log` in the settings folder, capped at ~256 KB. Network outages log one line when they start and one when the connection comes back. Right-click → *Open log folder* to find it.
+- **Unit tests** for the price-alert rules (`tests/BTCTicker.Tests`), run by GitHub Actions before every build.
+
+### Changed
+- The alert rules moved out of the window code into `app/AlertLogic.cs` so they can be tested. Behaviour is unchanged.
+
+### Fixed
+- PowerShell script: the alert sound no longer freezes the window for about 2 seconds.
+- PowerShell script: dragging no longer jumps a few pixels when it starts, and the bottom line of text can be dragged too.
+
 ## [1.1.0] - 2026-11-28
 
 ### Packaging
