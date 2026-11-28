@@ -12,7 +12,7 @@ taskbar, updating every 15 seconds.
   (default 9,200,000 yen).
 - SOUND: when the price reaches your alert price, it plays the Windows
   alert sound 3 times (once per approach) and the line changes to
-  "AT YOUR ORDER PRICE - check bitFlyer HISTORY".
+  "AT YOUR ALERT PRICE - check bitFlyer".
 - Drag it anywhere. Right-click -> "Set alert price..." to change the
   alert price (saved automatically), or "Exit ticker" to close.
 - Read-only: no login, no account access, cannot trade.

@@ -3,6 +3,12 @@ setlocal
 set "SRC=%~dp0"
 if "%PROCESSOR_ARCHITECTURE%"=="ARM64" (set "ARCH=arm64") else (set "ARCH=x64")
 set "DEST=%LOCALAPPDATA%\BTCTicker"
+if not exist "%SRC%%ARCH%\BTCTicker.exe" (
+  echo ERROR: "%SRC%%ARCH%\BTCTicker.exe" was not found.
+  echo Build the app first, or run this from the unzipped release package.
+  pause
+  exit /b 1
+)
 echo Installing BTC Ticker (%ARCH%) to %DEST% ...
 mkdir "%DEST%" 2>nul
 copy /Y "%SRC%%ARCH%\*" "%DEST%\" >nul
