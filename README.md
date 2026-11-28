@@ -9,7 +9,7 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 - Shows the live BTC/JPY last traded price from the [bitFlyer public API](https://api.bitflyer.com/v1/ticker?product_code=BTC_JPY), refreshed every 15 seconds
 - Price turns **green** when it ticks up and **red** when it ticks down
 - Sits above the taskbar (bottom-right by default); drag it anywhere
-- **Price alert**: right-click → *Set alert price...* — when BTC falls to your price, the window flashes an "AT YOUR ALERT PRICE" message and plays a sound 3 times. The alert price is saved and shared between the app and the script version
+- **Price alert**: right-click → *Set alert price...* — when BTC falls to your price, the window flashes an "AT YOUR ALERT PRICE" message and plays a sound 3 times. The alert price is saved between runs (the Install.bat app and the script share one settings file; the Microsoft Store version keeps its own — see *Settings*)
 - No account, no API key, no data collection — one read-only HTTPS request every 15 seconds. See the [privacy policy](https://sites.google.com/view/btcticker-privacy)
 
 ## Two versions
@@ -45,7 +45,9 @@ Right-click the ticker to set the alert price or exit.
 
 ## Settings
 
-The alert price is stored in `%LOCALAPPDATA%\BTCTicker\settings.txt` and is shared by both versions. Default: ¥9,200,000.
+The alert price is stored in `%LOCALAPPDATA%\BTCTicker\settings.txt`, shared by the script and the Install.bat app. Default: ¥9,200,000.
+
+The Microsoft Store (MSIX) version stores its settings in its own private app folder instead — Windows redirects Store apps' local data — so the Store version does **not** share the alert price with the script. Set the price once inside whichever version you use.
 
 ## License
 

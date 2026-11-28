@@ -26,5 +26,5 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 
 - First release, submitted to the Microsoft Store.
 - Live bitFlyer BTC/JPY price above the taskbar, refreshed every 15 seconds, green/red on up/down ticks.
-- Sound alert at a user-set price (right-click → "Set alert price..."), saved between runs and shared with the PowerShell script version.
+- Sound alert at a user-set price (right-click → "Set alert price..."), saved between runs. The script and the Install.bat app share one settings file; the Store (MSIX) version keeps its own settings in its private app folder.
 - Builds for Windows ARM64 and x64.

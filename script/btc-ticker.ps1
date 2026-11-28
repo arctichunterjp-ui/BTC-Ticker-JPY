@@ -157,7 +157,9 @@ function Update-Price {
             $subLabel.Text = "AT YOUR ALERT PRICE - check bitFlyer"
             if (-not $script:alerted) { $script:alerted = $true; Play-Alert }
         } else {
-            $script:alerted = $false
+            # Re-arm only after the price rises 0.5% above the alert, so a price
+            # bouncing around the alert level doesn't beep on every refresh.
+            if ($p -gt $script:alertPrice * 1.005) { $script:alerted = $false }
             $subLabel.Text = "bitFlyer spot - alert $yen" + $script:alertPrice.ToString("N0") + " is $pct% below"
         }
     } catch {
