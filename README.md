@@ -12,17 +12,18 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 
 ## Download
 
-### ➡ [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest) — pick your OS:
+### ➡ Windows: [Get it from the Microsoft Store](https://apps.microsoft.com/detail/9NTM8F16ZR3G) (free) — the recommended install
+### ➡ Linux: [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest)
 
 | Your computer | Download | Then |
 |---|---|---|
-| **Windows 10/11** (Intel or Snapdragon) | `BTCTicker-vX.Y.Z.zip` | Unzip, run **Install.bat** (auto-detects your CPU; Uninstall.bat removes it) |
+| **Windows 10/11** (Intel or Snapdragon) | **Microsoft Store** — [BTC Ticker JPY](https://apps.microsoft.com/detail/9NTM8F16ZR3G) | Click **Get** — it installs signed by Microsoft and starts automatically when you sign in |
 | **Linux x64** (most PCs) | `BTCTicker-vX.Y.Z-linux-x64.tar.gz` | Extract, run `./run.sh` |
 | **Linux ARM64** | `BTCTicker-vX.Y.Z-linux-arm64.tar.gz` | Extract, run `./run.sh` |
 
 No .NET install needed — everything is included in each package.
 
-> **Windows note:** the GitHub build is unsigned, so Windows Smart App Control may block it. The **Microsoft Store** version — search **BTC Ticker JPY** (free) — is Microsoft-signed, never blocked, and is the recommended Windows install once live. Older versions are on the [Releases page](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases).
+> **Windows note:** the Store version is Microsoft-signed and never blocked — it's the one to use. A zip build is also on the [Releases page](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases) for advanced users, but it is unsigned, so Windows Smart App Control may block it.
 
 ## What it does
 
@@ -65,7 +66,7 @@ The Windows and Linux apps share the same alert rules, settings files, UI string
 
 ### Native app
 
-The easy way is the ready-made zip — see **Download** above. The Store version is Microsoft-signed and starts automatically when you sign in.
+The easy way is the Microsoft Store — see **Download** above. It's Microsoft-signed and starts automatically when you sign in. (The Releases zip + Install.bat still works too.)
 
 Or build it yourself (requires the .NET 8 SDK):
 

@@ -12,17 +12,18 @@ English: [README.md](README.md)
 
 ## ダウンロード
 
-### ➡ [最新版をダウンロード](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest) — お使いの OS を選んでください:
+### ➡ Windows: [Microsoft Store で入手](https://apps.microsoft.com/detail/9NTM8F16ZR3G)（無料）— おすすめのインストール方法
+### ➡ Linux: [最新版をダウンロード](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest)
 
 | お使いのコンピューター | ダウンロード | 手順 |
 |---|---|---|
-| **Windows 10/11**（Intel / Snapdragon） | `BTCTicker-vX.Y.Z.zip` | 解凍して **Install.bat** を実行（CPU を自動判別します。削除は Uninstall.bat） |
+| **Windows 10/11**（Intel / Snapdragon） | **Microsoft Store** — [BTC Ticker JPY](https://apps.microsoft.com/detail/9NTM8F16ZR3G) | 「入手」をクリック — Microsoft の署名付きでインストールされ、サインイン時に自動で起動します |
 | **Linux x64**（一般的な PC） | `BTCTicker-vX.Y.Z-linux-x64.tar.gz` | 展開して `./run.sh` を実行 |
 | **Linux ARM64** | `BTCTicker-vX.Y.Z-linux-arm64.tar.gz` | 展開して `./run.sh` を実行 |
 
 .NET のインストールは不要です。必要なものはすべて含まれています。
 
-> **Windows の方へ:** GitHub 版は署名されていないため、Windows Smart App Control にブロックされる場合があります。**Microsoft Store** 版（「BTC Ticker JPY」で検索、無料）は Microsoft の署名付きでブロックされません。公開後は Store 版がおすすめです。過去のバージョンは [Releases ページ](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases) にあります。
+> **Windows の方へ:** Store 版は Microsoft の署名付きで、ブロックされることはありません。こちらがおすすめです。上級者向けに [Releases ページ](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases) に zip 版もありますが、署名されていないため Windows Smart App Control にブロックされる場合があります。
 
 ## できること
 
@@ -65,7 +66,7 @@ Windows 版と Linux 版は、アラート判定・設定ファイル・UI 文�
 
 ### Windows アプリ
 
-簡単なのは上記の zip を使う方法です。Store 版は Microsoft 署名付きで、サインイン時に自動起動します。
+簡単なのは Microsoft Store を使う方法です（上記の「ダウンロード」参照）。Microsoft 署名付きで、サインイン時に自動起動します。（Releases の zip + Install.bat も引き続き使えます。）
 
 自分でビルドする場合（.NET 8 SDK が必要）:
 

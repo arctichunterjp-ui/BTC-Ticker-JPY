@@ -5,6 +5,7 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 ## [Unreleased]
 
 ### Changed
+- **Windows download moved to the Microsoft Store**: v1.0 went live in the Store on Nov 30, 2026, so the README, the website and the GitHub profile now point Windows users to the Store listing (the Releases zip remains available as an unsigned alternative).
 - The shared code (alert rules, UI strings, settings, logger) moved from `app/` into its own **BTCTicker.Core** library project (`core/`). The Windows app, Linux app and tests now reference it as a project instead of compiling linked copies. No behaviour changes.
 
 ### Added
