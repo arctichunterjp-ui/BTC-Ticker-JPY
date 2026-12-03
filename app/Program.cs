@@ -19,6 +19,11 @@ namespace BTCTicker
         [STAThread]
         static void Main()
         {
+            // Leave a trace of every start, so a future launch problem can be
+            // matched against error.log (Log never throws).
+            Log.Write("Starting BTC Ticker JPY v" +
+                (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?"));
+
             // Only one ticker at a time. The Store StartupTask and the Install.bat
             // Startup shortcut could otherwise launch two stacked copies.
             bool created;
@@ -31,10 +36,30 @@ namespace BTCTicker
                 Application.ThreadException += (s, e) => Log.Error("Unhandled (UI thread)", e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Error("Unhandled", e.ExceptionObject as Exception);
 
-                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TickerForm());
+                // Last-resort catch: 1.2.0 failed Store certification with an
+                // unhandled exception at launch, and the certification log did
+                // not say which one. Nothing in startup may ever kill the app
+                // silently again - log the exact exception and show it instead.
+                try
+                {
+                    Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    Application.Run(new TickerForm());
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Fatal startup error", ex);
+                    try
+                    {
+                        MessageBox.Show(
+                            "BTC Ticker JPY could not start.\n\n" +
+                            ex.GetType().Name + ": " + ex.Message +
+                            "\n\nDetails were written to error.log in the BTCTicker settings folder.",
+                            "BTC Ticker JPY", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    catch { }
+                }
             }
         }
     }
@@ -212,7 +237,7 @@ namespace BTCTicker
             tray.Icon = appIcon;
             tray.Text = "BTC Ticker JPY";
             tray.ContextMenuStrip = menu;
-            tray.Visible = true;
+            ShowTrayIcon();
             tray.MouseDoubleClick += (s, e) => ToggleVisible();
 
             foreach (Control c in new Control[] { this, priceLabel, subLabel })
@@ -243,12 +268,32 @@ namespace BTCTicker
             }
         }
 
+        bool trayShown = false;
+
+        // The tray icon talks to the Windows shell. If the notification area is
+        // not ready when the app starts (fresh sign-in, startup-task launch),
+        // showing the icon can throw - that must never take the whole app down.
+        // Failures are logged and retried after the first successful price update.
+        void ShowTrayIcon()
+        {
+            if (trayShown) return;
+            try
+            {
+                tray.Visible = true;
+                trayShown = true;
+            }
+            catch (Exception ex) { Log.Error("Tray icon", ex); }
+        }
+
         protected override async void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
             ApplyRoundedCorners();
             // Size is final (DPI-scaled) here, so place the window now.
-            Location = LoadPosition() ?? DefaultLocation();
+            // OnLoad is async void, so an exception here would be unhandled -
+            // keep the position restore guarded.
+            try { Location = LoadPosition() ?? DefaultLocation(); }
+            catch (Exception ex) { Log.Error("Restore position", ex); }
             uiReady = true;
             timer.Start();
             await UpdatePrice();
@@ -289,12 +334,21 @@ namespace BTCTicker
 
         void ApplyFonts()
         {
-            var oldPrice = priceLabel.Font;
-            var oldSub = subLabel.Font;
-            priceLabel.Font = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
-            subLabel.Font = new Font(FontFamily, Large ? 11.5f : 9f);
-            oldPrice.Dispose();
-            oldSub.Dispose();
+            try
+            {
+                var oldPrice = priceLabel.Font;
+                var oldSub = subLabel.Font;
+                priceLabel.Font = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
+                subLabel.Font = new Font(FontFamily, Large ? 11.5f : 9f);
+                oldPrice.Dispose();
+                oldSub.Dispose();
+            }
+            catch (Exception ex)
+            {
+                // A font problem must never stop the ticker from starting;
+                // the labels simply keep their current font.
+                Log.Error("Apply fonts", ex);
+            }
         }
 
         void ApplyLayout()
@@ -413,9 +467,18 @@ namespace BTCTicker
 
         Point DefaultLocation()
         {
-            var area = Screen.PrimaryScreen.WorkingArea;
-            int margin = LogicalToDeviceUnits(10);
-            return new Point(area.Right - Width - margin, area.Bottom - Height - margin);
+            try
+            {
+                var primary = Screen.PrimaryScreen;
+                if (primary != null)
+                {
+                    var area = primary.WorkingArea;
+                    int margin = LogicalToDeviceUnits(10);
+                    return new Point(area.Right - Width - margin, area.Bottom - Height - margin);
+                }
+            }
+            catch (Exception ex) { Log.Error("Default location", ex); }
+            return new Point(100, 100);
         }
 
         // Remember where the user dragged it, but only restore a spot that is
@@ -508,6 +571,7 @@ namespace BTCTicker
                     priceLabel.ForeColor = color;
                     lastPrice = price;
                     lastSuccess = DateTime.Now;
+                    ShowTrayIcon(); // in case the shell was not ready at startup
                     if (offline) { Log.Write("Price update: connection restored"); offline = false; }
                     string priceText = "BTC  ¥" + price.ToString("N0") + arrow;
                     priceLabel.Text = priceText;

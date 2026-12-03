@@ -11,6 +11,19 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 ### Added
 - **BTCTicker.Core NuGet package** published to GitHub Packages with each release, so the alert/settings code can be reused by other projects.
 
+## [1.2.1] - 2026-12-03
+
+Store certification fix. 1.2.0 failed Microsoft Store certification ("the product crashes at launch", policy 10.1.2.10); the certification crash log showed an unhandled .NET exception at launch without naming it. This release hardens the whole startup path so a launch problem can never kill the app silently again:
+
+### Fixed
+- **Startup can no longer crash the app**: the whole startup is wrapped in a last-resort handler that logs the exact exception to `error.log` and shows it, instead of the process dying.
+- **Tray icon is guarded**: if the Windows notification area is not ready when the app starts (fresh sign-in, auto-start at logon), the app keeps running without the icon and retries after the first successful price update.
+- **Window position restore is guarded**: a missing primary screen or DPI error falls back to a safe default position.
+- **Font setup is guarded**: a font problem leaves the labels on their current font instead of stopping startup.
+
+### Added
+- A "Starting BTC Ticker JPY vX.Y.Z" line is written to `error.log` on every launch, so any future launch problem leaves its exact cause in the log.
+
 ## [1.2.0] - 2026-11-28
 
 Note: 1.1.0 was tagged on GitHub but never submitted to the Store, so this is the first Store update — it ships the 1.1.0 fixes together with everything below.
