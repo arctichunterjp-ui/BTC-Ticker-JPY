@@ -11,6 +11,18 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 ### Added
 - **BTCTicker.Core NuGet package** published to GitHub Packages with each release, so the alert/settings code can be reused by other projects.
 
+## [1.2.2] - 2026-12-09
+
+Store certification fix, second round. 1.2.1 also failed certification (policy 10.1.2.10, "crashes at launch", review completed Dec 7, 2026) — but this time the 1.2.1 error dialog was captured in the tester's screenshot, and it names the failure: an `ArgumentException: Parameter is not valid` from a Windows drawing (GDI+) call while the main window was being created. The app icon is the prime suspect: assigning the icon to the form/tray was the one drawing step the 1.2.1 guards did not cover, and the icon was a PNG-compressed `.ico` (the format some Windows builds reject in GDI+ even though the file is valid).
+
+### Fixed
+- **App icon converted to the classic BMP/DIB `.ico` format** (all 8 sizes), removing the PNG-compressed icon format from the startup path entirely.
+- **Icon assignments are individually guarded**: if Windows rejects the icon for the window or the tray, the failure is logged and the ticker starts without it.
+- **Error log now records the full exception** (type, message, stack trace, inner exceptions) instead of only the type and message — and the fatal-startup dialog shows the stack trace too, so a failure on any machine is self-diagnosing.
+
+### Added
+- **CI launch smoke test**: every build now also launches the published app on a clean Windows runner and fails if it exits early or logs a fatal startup error.
+
 ## [1.2.1] - 2026-12-03
 
 Store certification fix. 1.2.0 failed Microsoft Store certification ("the product crashes at launch", policy 10.1.2.10); the certification crash log showed an unhandled .NET exception at launch without naming it. This release hardens the whole startup path so a launch problem can never kill the app silently again:

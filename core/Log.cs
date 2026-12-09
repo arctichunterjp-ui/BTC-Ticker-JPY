@@ -28,7 +28,11 @@ namespace BTCTicker
 
         public static void Error(string where, Exception ex)
         {
-            Write(where + ": " + (ex == null ? "(no details)" : ex.GetType().Name + ": " + ex.Message));
+            // Full ToString(): type, message, stack trace and inner exceptions.
+            // 1.2.0/1.2.1 failed Store certification with only "ArgumentException:
+            // Parameter is not valid" in the log - the stack is what names the
+            // exact line, so never throw it away again.
+            Write(where + ": " + (ex == null ? "(no details)" : ex.ToString()));
         }
 
         public static void Write(string message)

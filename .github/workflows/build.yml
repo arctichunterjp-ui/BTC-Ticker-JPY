@@ -48,6 +48,44 @@ jobs:
           path: publish/${{ matrix.rid }}
           retention-days: 14
 
+  # Launch the real published app on a clean Windows machine and prove it
+  # starts: 1.2.0 and 1.2.1 both failed Store certification with a startup
+  # crash that no unit test could see. The app must still be alive after 12s
+  # and its error.log must not contain a fatal startup error.
+  smoke:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish win-x64 (same shape as the Store package)
+        run: dotnet publish app/BTCTicker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o smoke/win-x64
+
+      - name: Launch smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process smoke/win-x64/BTCTicker.exe -PassThru
+          Start-Sleep -Seconds 12
+          $log = Join-Path $env:LOCALAPPDATA 'BTCTicker\error.log'
+          if (Test-Path $log) { Get-Content $log | Write-Host }
+          if ($p.HasExited) { Write-Error "BTCTicker.exe exited within 12 seconds (exit code $($p.ExitCode))" }
+          if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Fatal startup error' -Quiet)) { Write-Error 'error.log contains a fatal startup error' }
+          Stop-Process -Id $p.Id -Force
+
+      - name: Upload error log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-error-log
+          path: ${{ env.LOCALAPPDATA }}/BTCTicker/error.log
+          if-no-files-found: ignore
+          retention-days: 14
+
   build-linux:
     runs-on: ubuntu-latest
     steps:

@@ -52,9 +52,13 @@ namespace BTCTicker
                     Log.Error("Fatal startup error", ex);
                     try
                     {
+                        // Include the stack trace in the dialog itself: if this
+                        // ever happens on a machine whose error.log we cannot
+                        // read (e.g. a Store certification tester), their
+                        // screenshot of this dialog is the crash report.
                         MessageBox.Show(
                             "BTC Ticker JPY could not start.\n\n" +
-                            ex.GetType().Name + ": " + ex.Message +
+                            ex.ToString() +
                             "\n\nDetails were written to error.log in the BTCTicker settings folder.",
                             "BTC Ticker JPY", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
@@ -218,7 +222,12 @@ namespace BTCTicker
             ShowInTaskbar = false;
             Text = "BTC Ticker JPY";
             Icon appIcon = LoadAppIcon();
-            Icon = appIcon;
+            // Assigning an icon can throw on some Windows builds (GDI+ rejects
+            // the image with "Parameter is not valid") - that is the failure
+            // that failed Store certification twice. The ticker must start
+            // with or without an icon, so guard each assignment on its own.
+            try { Icon = appIcon; }
+            catch (Exception ex) { Log.Error("Form icon", ex); }
 
             priceLabel.ForeColor = pal.Price;
             priceLabel.AutoEllipsis = true;
@@ -234,7 +243,8 @@ namespace BTCTicker
             ApplyLayout();
             RebuildMenu();
 
-            tray.Icon = appIcon;
+            try { tray.Icon = appIcon; }
+            catch (Exception ex) { Log.Error("Tray icon image", ex); }
             tray.Text = "BTC Ticker JPY";
             tray.ContextMenuStrip = menu;
             ShowTrayIcon();
