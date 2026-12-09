@@ -76,13 +76,14 @@ jobs:
           if ($p.HasExited) { Write-Error "BTCTicker.exe exited within 12 seconds (exit code $($p.ExitCode))" }
           if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Fatal startup error' -Quiet)) { Write-Error 'error.log contains a fatal startup error' }
           Stop-Process -Id $p.Id -Force
+          if (Test-Path $log) { Copy-Item $log smoke-error.log }
 
       - name: Upload error log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smoke-error-log
-          path: ${{ env.LOCALAPPDATA }}/BTCTicker/error.log
+          path: smoke-error.log
           if-no-files-found: ignore
           retention-days: 14
 

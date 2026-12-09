@@ -208,11 +208,15 @@ namespace BTCTicker
             S = UiStrings.Get(ui.ResolvedLanguage);
             pal = Palette.For(ui.Theme);
 
-            SuspendLayout();
-
-            // Scale the layout with Windows display scaling (125%/150%/200%).
-            AutoScaleDimensions = new SizeF(96F, 96F);
-            AutoScaleMode = AutoScaleMode.Dpi;
+            // NOTE: WinForms auto-scaling (AutoScaleMode.Dpi) must NOT be used
+            // here. During layout it converts the default font to a Win32
+            // logfont (Font.ToHfont -> Font.ToLogFont), which throws
+            // ArgumentException "Parameter is not valid" when the app runs
+            // without a full interactive desktop session - that is exactly
+            // what failed Store certification in 1.2.0 and 1.2.1, reproduced
+            // by the CI launch smoke test. ApplyLayout() instead scales by
+            // DeviceDpi, a plain integer that is always safe to read.
+            AutoScaleMode = AutoScaleMode.None;
 
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
@@ -257,8 +261,6 @@ namespace BTCTicker
                 c.MouseUp += OnDragUp;
             }
 
-            ResumeLayout(false);
-
             timer.Interval = 15000;
             timer.Tick += async (s, e) => await UpdatePrice();
         }
@@ -298,6 +300,9 @@ namespace BTCTicker
         protected override async void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            // The handle exists now, so DeviceDpi is real: re-apply the
+            // layout at the monitor's scale before positioning the window.
+            ApplyLayout();
             ApplyRoundedCorners();
             // Size is final (DPI-scaled) here, so place the window now.
             // OnLoad is async void, so an exception here would be unhandled -
@@ -361,23 +366,31 @@ namespace BTCTicker
             }
         }
 
+        // Manual display scaling (125%/150%/200%): the layout numbers below
+        // are 96-DPI pixels, multiplied by the monitor's real DPI factor.
+        // DeviceDpi is only valid once the window handle exists, so OnLoad
+        // calls ApplyLayout() again after the form is created; before that
+        // it returns 96 and the scale is 1.
+        float UiScale { get { return Math.Max(1f, DeviceDpi / 96f); } }
+        int S(int v) { return (int)Math.Round(v * UiScale); }
+
         void ApplyLayout()
         {
             if (Large)
             {
-                ClientSize = new Size(452, 102);
-                priceLabel.Location = new Point(14, 10);
-                priceLabel.Size = new Size(424, 48);
-                subLabel.Location = new Point(16, 66);
-                subLabel.Size = new Size(424, 26);
+                ClientSize = new Size(S(452), S(102));
+                priceLabel.Location = new Point(S(14), S(10));
+                priceLabel.Size = new Size(S(424), S(48));
+                subLabel.Location = new Point(S(16), S(66));
+                subLabel.Size = new Size(S(424), S(26));
             }
             else
             {
-                ClientSize = new Size(330, 74);
-                priceLabel.Location = new Point(10, 6);
-                priceLabel.Size = new Size(310, 34);
-                subLabel.Location = new Point(12, 44);
-                subLabel.Size = new Size(310, 22);
+                ClientSize = new Size(S(330), S(74));
+                priceLabel.Location = new Point(S(10), S(6));
+                priceLabel.Size = new Size(S(310), S(34));
+                subLabel.Location = new Point(S(12), S(44));
+                subLabel.Size = new Size(S(310), S(22));
             }
         }
 
@@ -649,9 +662,8 @@ namespace BTCTicker
             if (!Visible) Show();
             using (var dlg = new Form())
             {
-                dlg.SuspendLayout();
-                dlg.AutoScaleDimensions = new SizeF(96F, 96F);
-                dlg.AutoScaleMode = AutoScaleMode.Dpi;
+                // No AutoScaleMode here either - see the TickerForm
+                // constructor for why (logfont conversion can throw).
                 dlg.Font = new Font(FontFamily, 9f);
                 dlg.Text = S.DialogTitle;
                 dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -700,7 +712,6 @@ namespace BTCTicker
 
                 dlg.AcceptButton = ok;
                 dlg.CancelButton = cancel;
-                dlg.ResumeLayout(false);
 
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {

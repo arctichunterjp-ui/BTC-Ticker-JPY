@@ -13,11 +13,11 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 
 ## [1.2.2] - 2026-12-09
 
-Store certification fix, second round. 1.2.1 also failed certification (policy 10.1.2.10, "crashes at launch", review completed Dec 7, 2026) — but this time the 1.2.1 error dialog was captured in the tester's screenshot, and it names the failure: an `ArgumentException: Parameter is not valid` from a Windows drawing (GDI+) call while the main window was being created. The app icon is the prime suspect: assigning the icon to the form/tray was the one drawing step the 1.2.1 guards did not cover, and the icon was a PNG-compressed `.ico` (the format some Windows builds reject in GDI+ even though the file is valid).
+Store certification fix, second round. 1.2.1 also failed certification (policy 10.1.2.10, "crashes at launch", review completed Dec 7, 2026) — but this time the 1.2.1 error dialog was captured in the tester's screenshot, and it names the failure: an `ArgumentException: Parameter is not valid` while the main window was being created. The new CI launch smoke test then reproduced the crash on a clean Windows machine and captured the full stack trace, which pins the root cause exactly: WinForms **auto-scaling** (`AutoScaleMode.Dpi`, added in 1.1.0 — v1.0 did not have it) converts the default font to a Win32 logfont during `ResumeLayout` (`Font.ToHfont` → `Font.ToLogFont`), and that conversion throws when the app runs without a full interactive desktop session, as on the certification machines. On a normal desktop it succeeds, which is why the app always worked on the developer's own Surface.
 
 ### Fixed
-- **App icon converted to the classic BMP/DIB `.ico` format** (all 8 sizes), removing the PNG-compressed icon format from the startup path entirely.
-- **Icon assignments are individually guarded**: if Windows rejects the icon for the window or the tray, the failure is logged and the ticker starts without it.
+- **WinForms auto-scaling removed** from the main window and the alert-price dialog. Layout is now scaled manually by the monitor's `DeviceDpi` (a plain integer that is always safe to read), re-applied in `OnLoad` once the window handle exists. Same 125%/150%/200% behaviour, no logfont conversion anywhere in startup.
+- **App icon converted to the classic BMP/DIB `.ico` format** (all 8 sizes) and the icon assignments are individually guarded, removing the other GDI+ suspect from the startup path.
 - **Error log now records the full exception** (type, message, stack trace, inner exceptions) instead of only the type and message — and the fatal-startup dialog shows the stack trace too, so a failure on any machine is self-diagnosing.
 
 ### Added
