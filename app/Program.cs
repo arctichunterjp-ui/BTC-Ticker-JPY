@@ -372,25 +372,25 @@ namespace BTCTicker
         // calls ApplyLayout() again after the form is created; before that
         // it returns 96 and the scale is 1.
         float UiScale { get { return Math.Max(1f, DeviceDpi / 96f); } }
-        int S(int v) { return (int)Math.Round(v * UiScale); }
+        int Px(int v) { return (int)Math.Round(v * UiScale); }
 
         void ApplyLayout()
         {
             if (Large)
             {
-                ClientSize = new Size(S(452), S(102));
-                priceLabel.Location = new Point(S(14), S(10));
-                priceLabel.Size = new Size(S(424), S(48));
-                subLabel.Location = new Point(S(16), S(66));
-                subLabel.Size = new Size(S(424), S(26));
+                ClientSize = new Size(Px(452), Px(102));
+                priceLabel.Location = new Point(Px(14), Px(10));
+                priceLabel.Size = new Size(Px(424), Px(48));
+                subLabel.Location = new Point(Px(16), Px(66));
+                subLabel.Size = new Size(Px(424), Px(26));
             }
             else
             {
-                ClientSize = new Size(S(330), S(74));
-                priceLabel.Location = new Point(S(10), S(6));
-                priceLabel.Size = new Size(S(310), S(34));
-                subLabel.Location = new Point(S(12), S(44));
-                subLabel.Size = new Size(S(310), S(22));
+                ClientSize = new Size(Px(330), Px(74));
+                priceLabel.Location = new Point(Px(10), Px(6));
+                priceLabel.Size = new Size(Px(310), Px(34));
+                subLabel.Location = new Point(Px(12), Px(44));
+                subLabel.Size = new Size(Px(310), Px(22));
             }
         }
 
