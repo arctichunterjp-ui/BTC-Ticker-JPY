@@ -27,6 +27,7 @@ namespace BTCTicker
         public string MenuSizeLarge;
         public string MenuOpacity;
         public string MenuAlwaysOnTop;
+        public string MenuMascot;
         public string MenuShowHide;
         public string MenuResetPosition;
         public string MenuAbout;
@@ -68,6 +69,7 @@ namespace BTCTicker
                 MenuSizeLarge = "Large",
                 MenuOpacity = "Opacity",
                 MenuAlwaysOnTop = "Always on top",
+                MenuMascot = "Mascot (Bit)",
                 MenuShowHide = "Show / hide ticker",
                 MenuResetPosition = "Reset position",
                 MenuAbout = "About...",
@@ -110,6 +112,7 @@ namespace BTCTicker
                 MenuSizeLarge = "大",
                 MenuOpacity = "不透明度",
                 MenuAlwaysOnTop = "常に手前に表示",
+                MenuMascot = "マスコット（Bit）",
                 MenuShowHide = "表示 / 非表示",
                 MenuResetPosition = "位置をリセット",
                 MenuAbout = "バージョン情報...",

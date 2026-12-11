@@ -10,10 +10,13 @@
     <RootNamespace>BTCTicker</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>BTCTicker.ico</ApplicationIcon>
-    <Version>1.2.2</Version>
+    <Version>1.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="BTCTicker.ico" />
+    <!-- Bit the mascot: ticker frames (png) and tray icons (classic BMP/DIB ico). -->
+    <EmbeddedResource Include="Assets\*.png" LogicalName="BTCTicker.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\*.ico" LogicalName="BTCTicker.Assets.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Alert rules, UI strings, settings and logger live in the shared core library. -->

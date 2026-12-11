@@ -165,6 +165,15 @@ namespace BTCTicker
         readonly NotifyIcon tray = new NotifyIcon();
         ContextMenuStrip menu;
 
+        // Bit the mascot (see MascotBox / MoodAssets / core Mood.cs).
+        readonly MascotBox mascot = new MascotBox();
+        readonly MoodTracker moods = new MoodTracker();
+        readonly System.Windows.Forms.Timer mascotTimer = new System.Windows.Forms.Timer();
+        Icon appIcon;          // the classic coin icon, used when the mascot is off
+        Icon shownTrayIcon;    // what the tray shows now (avoids redundant updates)
+        Mood mood = Mood.Flat;
+        int mascotFrame = 0;
+
         long lastPrice = 0;
         DateTime lastSuccess = DateTime.MinValue;
         bool updating = false;
@@ -225,7 +234,7 @@ namespace BTCTicker
             BackColor = pal.Bg;
             ShowInTaskbar = false;
             Text = "BTC Ticker JPY";
-            Icon appIcon = LoadAppIcon();
+            appIcon = LoadAppIcon();
             // Assigning an icon can throw on some Windows builds (GDI+ rejects
             // the image with "Parameter is not valid") - that is the failure
             // that failed Store certification twice. The ticker must start
@@ -243,6 +252,9 @@ namespace BTCTicker
             subLabel.Text = S.Connecting;
             Controls.Add(subLabel);
 
+            mascot.BackColor = pal.Bg;
+            Controls.Add(mascot);
+
             ApplyFonts();
             ApplyLayout();
             RebuildMenu();
@@ -251,10 +263,11 @@ namespace BTCTicker
             catch (Exception ex) { Log.Error("Tray icon image", ex); }
             tray.Text = "BTC Ticker JPY";
             tray.ContextMenuStrip = menu;
+            ApplyMood(Mood.Flat); // Bit's sleepy face until the first price arrives
             ShowTrayIcon();
             tray.MouseDoubleClick += (s, e) => ToggleVisible();
 
-            foreach (Control c in new Control[] { this, priceLabel, subLabel })
+            foreach (Control c in new Control[] { this, priceLabel, subLabel, mascot })
             {
                 c.MouseDown += OnDragDown;
                 c.MouseMove += OnDragMove;
@@ -263,6 +276,9 @@ namespace BTCTicker
 
             timer.Interval = 15000;
             timer.Tick += async (s, e) => await UpdatePrice();
+
+            mascotTimer.Interval = 450;
+            mascotTimer.Tick += (s, e) => { mascotFrame ^= 1; mascot.Frame = mascotFrame; };
         }
 
         // Don't steal keyboard focus at sign-in or when the ticker appears.
@@ -317,6 +333,7 @@ namespace BTCTicker
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             timer.Stop();
+            mascotTimer.Stop();
             tray.Visible = false;
             tray.Dispose();
             SavePosition();
@@ -376,20 +393,26 @@ namespace BTCTicker
 
         void ApplyLayout()
         {
+            bool bit = MascotOn;
+            // Room Bit takes at the left; the price text keeps its full width.
+            int mw = bit ? Px(Large ? 92 : 66) : 0;
+            mascot.Visible = bit;
             if (Large)
             {
-                ClientSize = new Size(Px(452), Px(102));
-                priceLabel.Location = new Point(Px(14), Px(10));
+                ClientSize = new Size(Px(452) + mw, Px(102));
+                mascot.Bounds = new Rectangle(Px(10), Px(11), Px(80), Px(80));
+                priceLabel.Location = new Point(Px(14) + mw, Px(10));
                 priceLabel.Size = new Size(Px(424), Px(48));
-                subLabel.Location = new Point(Px(16), Px(66));
+                subLabel.Location = new Point(Px(16) + mw, Px(66));
                 subLabel.Size = new Size(Px(424), Px(26));
             }
             else
             {
-                ClientSize = new Size(Px(330), Px(74));
-                priceLabel.Location = new Point(Px(10), Px(6));
+                ClientSize = new Size(Px(330) + mw, Px(74));
+                mascot.Bounds = new Rectangle(Px(8), Px(9), Px(56), Px(56));
+                priceLabel.Location = new Point(Px(10) + mw, Px(6));
                 priceLabel.Size = new Size(Px(310), Px(34));
-                subLabel.Location = new Point(Px(12), Px(44));
+                subLabel.Location = new Point(Px(12) + mw, Px(44));
                 subLabel.Size = new Size(Px(310), Px(22));
             }
         }
@@ -408,10 +431,20 @@ namespace BTCTicker
             S = UiStrings.Get(ui.ResolvedLanguage);
             pal = Palette.For(ui.Theme);
             BackColor = pal.Bg;
+            mascot.BackColor = pal.Bg;
             TopMost = ui.TopMost;
             Opacity = ui.Opacity / 100.0;
             ApplyFonts();
+            // Keep the bottom-right corner planted across size changes
+            // (Compact <-> Large, mascot on/off): ApplyLayout resizes from
+            // the top-left corner, so growing used to push the window away
+            // from the screen corner via ClampToScreen and shrinking never
+            // moved it back - the ticker drifted and stayed drifted.
+            int oldRight = Right, oldBottom = Bottom;
             ApplyLayout();
+            if (uiReady)
+                Location = new Point(oldRight - Width, oldBottom - Height);
+            ApplyMood(mood); // mascot on/off also switches the tray icon
             ClampToScreen();
             Invalidate();
             RebuildMenu();
@@ -467,7 +500,12 @@ namespace BTCTicker
             topMost.Checked = ui.TopMost;
             topMost.Click += (s, e) => ChangeUi(() => ui.TopMost = !ui.TopMost);
 
-            menu.Items.Add(SubMenu(S.MenuDisplay, language, theme, size, opacity, topMost));
+            var mascotItem = new ToolStripMenuItem(S.MenuMascot);
+            mascotItem.Checked = ui.Mascot;
+            mascotItem.Enabled = MoodAssets.Available;
+            mascotItem.Click += (s, e) => ChangeUi(() => ui.Mascot = !ui.Mascot);
+
+            menu.Items.Add(SubMenu(S.MenuDisplay, language, theme, size, opacity, topMost, mascotItem));
             menu.Items.Add(S.MenuShowHide, null, (s, e) => ToggleVisible());
             menu.Items.Add(S.MenuResetPosition, null, (s, e) => { Location = DefaultLocation(); SavePosition(); });
             menu.Items.Add(S.MenuAbout, null, (s, e) => ShowAbout());
@@ -478,8 +516,76 @@ namespace BTCTicker
             ContextMenuStrip = menu;
             priceLabel.ContextMenuStrip = menu;
             subLabel.ContextMenuStrip = menu;
+            mascot.ContextMenuStrip = menu;
             tray.ContextMenuStrip = menu;
             if (old != null) old.Dispose();
+        }
+
+        // ---- Bit the mascot -------------------------------------------------
+
+        /// <summary>Bit is shown when it is switched on AND its pictures loaded.</summary>
+        bool MascotOn { get { return ui.Mascot && MoodAssets.Available; } }
+
+        static bool AnimationsAllowed()
+        {
+            // Respect Windows "Show animations" (accessibility / reduced motion).
+            try { return SystemInformation.UIEffectsEnabled; }
+            catch { return true; }
+        }
+
+        void ApplyMood(Mood m)
+        {
+            mood = m;
+            try
+            {
+                if (MascotOn)
+                {
+                    mascot.Mood = m;
+                    mascot.SetFace(MoodAssets.Face(m));
+                }
+            }
+            catch (Exception ex) { Log.Error("Apply mood", ex); }
+            ApplyTrayIcon(m);
+            UpdateMascotAnimation();
+        }
+
+        // The tray icon follows the mood too. With the mascot off (or its icons
+        // missing) it falls back to the classic coin icon.
+        void ApplyTrayIcon(Mood m)
+        {
+            try
+            {
+                Icon wanted = ui.Mascot ? MoodAssets.TrayIcon(m) : null;
+                if (wanted == null) wanted = appIcon;
+                if (wanted == null || ReferenceEquals(wanted, shownTrayIcon)) return;
+                tray.Icon = wanted;
+                shownTrayIcon = wanted;
+            }
+            catch (Exception ex) { Log.Error("Tray mood icon", ex); }
+        }
+
+        // Only animate while it can be seen: ticker visible, a lively mood,
+        // and Windows animations switched on.
+        void UpdateMascotAnimation()
+        {
+            try
+            {
+                bool moving = MascotOn && Visible && AnimationsAllowed() &&
+                    (mood == Mood.Up || mood == Mood.Near || mood == Mood.Alert);
+                mascotTimer.Enabled = moving;
+                if (!moving && mascotFrame != 0)
+                {
+                    mascotFrame = 0;
+                    mascot.Frame = 0;
+                }
+            }
+            catch (Exception ex) { Log.Error("Mascot animation", ex); }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            UpdateMascotAnimation();
         }
 
         void ToggleVisible()
@@ -602,6 +708,7 @@ namespace BTCTicker
                     catch { }
 
                     var result = alert.Evaluate(price);
+                    ApplyMood(moods.Update(price, result));
                     if (result.AtAlert)
                     {
                         subLabel.ForeColor = pal.Alert;
@@ -625,6 +732,7 @@ namespace BTCTicker
                 // Log only the first failure of an outage, not one line every 15 seconds.
                 if (!offline) Log.Error("Price update", ex);
                 offline = true;
+                ApplyMood(Mood.Flat); // Bit dozes off while the price is stale
 
                 // Make it obvious the shown price is stale instead of silently keeping it.
                 subLabel.ForeColor = pal.Sub;
@@ -659,66 +767,100 @@ namespace BTCTicker
 
         void ShowAlertPriceDialog()
         {
-            if (!Visible) Show();
-            using (var dlg = new Form())
+            // Never fail silently: an exception here used to be swallowed by
+            // Application.ThreadException, so the menu item looked dead.
+            try
             {
-                // No AutoScaleMode here either - see the TickerForm
-                // constructor for why (logfont conversion can throw).
-                dlg.Font = new Font(FontFamily, 9f);
-                dlg.Text = S.DialogTitle;
-                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
-                dlg.StartPosition = FormStartPosition.CenterScreen;
-                dlg.ClientSize = new Size(290, 120);
-                dlg.MaximizeBox = false;
-                dlg.MinimizeBox = false;
-                dlg.ShowInTaskbar = false;
-                dlg.TopMost = true;
-
-                var label = new Label();
-                label.Text = S.DialogLabel;
-                label.Location = new Point(16, 14);
-                label.Size = new Size(260, 20);
-                dlg.Controls.Add(label);
-
-                var num = new NumericUpDown();
-                num.Location = new Point(16, 40);
-                num.Size = new Size(180, 26);
-                num.Minimum = MinAlertPrice;
-                num.Maximum = MaxAlertPrice;
-                num.Increment = 10000;
-                num.ThousandsSeparator = true;
-                num.Value = Math.Min(Math.Max(alert.AlertPrice, MinAlertPrice), MaxAlertPrice);
-                dlg.Controls.Add(num);
-
-                var yen = new Label();
-                yen.Text = "¥";
-                yen.Location = new Point(202, 43);
-                yen.Size = new Size(30, 20);
-                dlg.Controls.Add(yen);
-
-                var ok = new Button();
-                ok.Text = "OK";
-                ok.DialogResult = DialogResult.OK;
-                ok.Location = new Point(104, 80);
-                ok.Size = new Size(80, 28);
-                dlg.Controls.Add(ok);
-
-                var cancel = new Button();
-                cancel.Text = S.Cancel;
-                cancel.DialogResult = DialogResult.Cancel;
-                cancel.Location = new Point(192, 80);
-                cancel.Size = new Size(80, 28);
-                dlg.Controls.Add(cancel);
-
-                dlg.AcceptButton = ok;
-                dlg.CancelButton = cancel;
-
-                if (dlg.ShowDialog(this) == DialogResult.OK)
+                if (!Visible) Show();
+                using (var dlg = new Form())
                 {
-                    alert.SetAlertPrice((long)num.Value);
-                    SaveAlertPrice();
-                    _ = UpdatePrice();
+                    // No AutoScaleMode here either - see the TickerForm
+                    // constructor for why (logfont conversion can throw).
+                    // The layout numbers are 96-DPI pixels scaled manually
+                    // with Px(), exactly like the main window; without this
+                    // the dialog renders tiny at 150%/200% display scaling.
+                    // (The font point size is already DPI-aware.)
+                    dlg.AutoScaleMode = AutoScaleMode.None;
+                    dlg.Font = new Font(FontFamily, 9f);
+                    dlg.Text = S.DialogTitle;
+                    dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                    dlg.StartPosition = FormStartPosition.CenterScreen;
+                    dlg.ClientSize = new Size(Px(290), Px(120));
+                    dlg.MaximizeBox = false;
+                    dlg.MinimizeBox = false;
+                    dlg.ShowInTaskbar = false;
+                    dlg.TopMost = true;
+
+                    var label = new Label();
+                    label.Text = S.DialogLabel;
+                    label.Location = new Point(Px(16), Px(14));
+                    label.Size = new Size(Px(260), Px(20));
+                    dlg.Controls.Add(label);
+
+                    var num = new NumericUpDown();
+                    num.Location = new Point(Px(16), Px(40));
+                    num.Size = new Size(Px(180), Px(26));
+                    num.Minimum = MinAlertPrice;
+                    num.Maximum = MaxAlertPrice;
+                    num.Increment = 10000;
+                    num.ThousandsSeparator = true;
+                    num.Value = Math.Min(Math.Max(alert.AlertPrice, MinAlertPrice), MaxAlertPrice);
+                    dlg.Controls.Add(num);
+
+                    var yen = new Label();
+                    yen.Text = "¥";
+                    yen.Location = new Point(Px(202), Px(43));
+                    yen.Size = new Size(Px(30), Px(20));
+                    dlg.Controls.Add(yen);
+
+                    var ok = new Button();
+                    ok.Text = "OK";
+                    ok.DialogResult = DialogResult.OK;
+                    ok.Location = new Point(Px(104), Px(80));
+                    ok.Size = new Size(Px(80), Px(28));
+                    dlg.Controls.Add(ok);
+
+                    var cancel = new Button();
+                    cancel.Text = S.Cancel;
+                    cancel.DialogResult = DialogResult.Cancel;
+                    cancel.Location = new Point(Px(192), Px(80));
+                    cancel.Size = new Size(Px(80), Px(28));
+                    dlg.Controls.Add(cancel);
+
+                    dlg.AcceptButton = ok;
+                    dlg.CancelButton = cancel;
+
+                    // The owner is a ShowWithoutActivation tool window and
+                    // this is often invoked from the tray menu, so the
+                    // dialog could open unseen/unfocused. Force it to the
+                    // front and put the caret in the price box.
+                    dlg.Shown += (s, e) =>
+                    {
+                        dlg.Activate();
+                        dlg.BringToFront();
+                        num.Focus();
+                        num.Select(0, num.Text.Length);
+                    };
+
+                    if (dlg.ShowDialog(this) == DialogResult.OK)
+                    {
+                        alert.SetAlertPrice((long)num.Value);
+                        SaveAlertPrice();
+                        _ = UpdatePrice();
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Set alert price dialog", ex);
+                try
+                {
+                    MessageBox.Show(this,
+                        "Could not open the alert price dialog.\n\n" + ex.Message +
+                        "\n\nDetails were written to error.log in the BTCTicker settings folder.",
+                        "BTC Ticker JPY", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                catch { }
             }
         }
 

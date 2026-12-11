@@ -25,6 +25,8 @@ namespace BTCTicker
         public int Opacity = 100;
         /// <summary>Keep the ticker above other windows.</summary>
         public bool TopMost = true;
+        /// <summary>Show the Bit mascot in the ticker window and as the tray icon.</summary>
+        public bool Mascot = true;
 
         /// <summary>Resolve a language setting to "en" or "ja" ("auto" follows Windows).</summary>
         public static string ResolveLanguage(string language)
@@ -60,6 +62,7 @@ namespace BTCTicker
                     s.Opacity = Math.Min(100, Math.Max(50, op));
                 bool tm;
                 if (map.TryGetValue("topmost", out v) && bool.TryParse(v, out tm)) s.TopMost = tm;
+                if (map.TryGetValue("mascot", out v) && bool.TryParse(v, out tm)) s.Mascot = tm;
             }
             catch { }
             return s;
@@ -77,6 +80,7 @@ namespace BTCTicker
                     "size=" + Size,
                     "opacity=" + Opacity.ToString(CultureInfo.InvariantCulture),
                     "topmost=" + (TopMost ? "true" : "false"),
+                    "mascot=" + (Mascot ? "true" : "false"),
                 });
             }
             catch { }

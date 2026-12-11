@@ -34,6 +34,7 @@ No .NET install needed — everything is included in each package.
 - **Japanese UI**: the whole interface in Japanese or English — right-click → *Display → Language* (Auto follows Windows)
 - **Tray icon** with the live price as its tooltip; double-click to hide/show the ticker, and it pops a notification when your alert fires
 - **Display options**: Dark/Light theme, Compact/Large size, opacity, and an always-on-top switch — right-click → *Display*
+- **Bit the mascot**: a small coin character in the window and the tray icon that reacts to the price (happy up, worried down, sleepy when quiet, panics at your alert). Turn it off in right-click → *Display → Mascot (Bit)*
 - No account, no API key, no data collection — one read-only HTTPS request every 15 seconds. See the [privacy policy](https://sites.google.com/view/btcticker-privacy)
 
 ## Screenshots

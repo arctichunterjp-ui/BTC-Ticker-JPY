@@ -2,13 +2,18 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-11
+
+### Fixed
+- **"Set alert price..." appeared to do nothing** on high-DPI displays. The dialog now uses the same manual `DeviceDpi` scaling as the main window (it previously rendered at fixed 96-DPI pixel sizes, tiny at 150%/200% scaling), forces itself to the front with the caret in the price box when opened (its owner is a no-focus tool window, often invoked from the tray menu, so it could open unseen), and reports any failure in a message box instead of failing silently.
+- **Changing the display size moved the ticker and it never came back.** Resizing (Compact <-> Large, mascot on/off) now keeps the bottom-right corner planted instead of growing from the top-left corner and being pushed inward by the screen clamp.
 
 ### Changed
 - **Windows download moved to the Microsoft Store**: v1.0 went live in the Store on Nov 30, 2026, so the README, the website and the GitHub profile now point Windows users to the Store listing (the Releases zip remains available as an unsigned alternative).
 - The shared code (alert rules, UI strings, settings, logger) moved from `app/` into its own **BTCTicker.Core** library project (`core/`). The Windows app, Linux app and tests now reference it as a project instead of compiling linked copies. No behaviour changes.
 
 ### Added
+- **Bit, the mascot**: a small gold coin character that lives in the ticker window and as the tray icon, and reacts to the price - happy when it ticks up, worried when it ticks down, sleepy when it is quiet or offline, wide-eyed when the price is within 3% of your alert, and panicking when the alert fires. It hops or shakes only while visible and only if Windows animations are on. Switch it off any time: right-click -> *Display -> Mascot (Bit)* (the tray then shows the classic coin icon again). The mood rules live in the shared core (`Mood.cs`, unit-tested) and build on the existing alert rules.
 - **BTCTicker.Core NuGet package** published to GitHub Packages with each release, so the alert/settings code can be reused by other projects.
 
 ## [1.2.2] - 2026-12-09

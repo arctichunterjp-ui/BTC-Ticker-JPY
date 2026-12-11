@@ -63,7 +63,7 @@ namespace BTCTicker.Tests
             string dir = Path.Combine(Path.GetTempPath(), "btcticker-tests-" + Guid.NewGuid().ToString("N"));
             try
             {
-                var s = new UiSettings { Language = "ja", Theme = "light", Size = "large", Opacity = 75, TopMost = false };
+                var s = new UiSettings { Language = "ja", Theme = "light", Size = "large", Opacity = 75, TopMost = false, Mascot = false };
                 s.Save(dir);
                 var loaded = UiSettings.Load(dir);
                 Assert.Equal("ja", loaded.Language);
@@ -71,16 +71,18 @@ namespace BTCTicker.Tests
                 Assert.Equal("large", loaded.Size);
                 Assert.Equal(75, loaded.Opacity);
                 Assert.False(loaded.TopMost);
+                Assert.False(loaded.Mascot);
 
                 // Hand-edited nonsense falls back to safe values.
                 File.WriteAllText(Path.Combine(dir, UiSettings.FileName),
-                    "lang=xx\ntheme=neon\nsize=huge\nopacity=999\ntopmost=maybe\n");
+                    "lang=xx\ntheme=neon\nsize=huge\nopacity=999\ntopmost=maybe\nmascot=maybe\n");
                 var clamped = UiSettings.Load(dir);
                 Assert.Equal("auto", clamped.Language);
                 Assert.Equal("dark", clamped.Theme);
                 Assert.Equal("compact", clamped.Size);
                 Assert.Equal(100, clamped.Opacity);
                 Assert.True(clamped.TopMost);
+                Assert.True(clamped.Mascot);
 
                 File.WriteAllText(Path.Combine(dir, UiSettings.FileName), "opacity=10\n");
                 Assert.Equal(50, UiSettings.Load(dir).Opacity); // floor is 50%
@@ -101,6 +103,7 @@ namespace BTCTicker.Tests
             Assert.Equal("compact", s.Size);
             Assert.Equal(100, s.Opacity);
             Assert.True(s.TopMost);
+            Assert.True(s.Mascot);
         }
     }
 }

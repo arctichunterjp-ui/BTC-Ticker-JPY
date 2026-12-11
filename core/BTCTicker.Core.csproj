@@ -5,7 +5,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>BTCTicker.Core</AssemblyName>
     <RootNamespace>BTCTicker</RootNamespace>
-    <Version>1.2.2</Version>
+    <Version>1.3.0</Version>
 
     <!-- NuGet package metadata (published to GitHub Packages) -->
     <PackageId>BTCTicker.Core</PackageId>
