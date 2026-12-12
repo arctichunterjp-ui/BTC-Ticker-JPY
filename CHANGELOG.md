@@ -2,6 +2,14 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [1.3.1] - 2026-12-12
+
+### Fixed
+- **"Set alert price..." crashed before the dialog could open** (the 1.3.0 error box reported "Parameter is not valid"). The number spinner control (`NumericUpDown`) measures the font height inside its constructor, and that measurement throws `ArgumentException` on some machines — Shah's Surface included, where error.log shows the identical stack on every click since 1.2.2. The price box is now a plain text field: type the yen price (commas optional), OK validates it and keeps the dialog open with a gentle message if the input is not a number. The dialog's custom font assignment (the only one in the app) was also removed, returning to the proven default font.
+
+### Added
+- **CI dialog smoke test**: the launch smoke test now also constructs the real alert-price dialog (`--selftest-dialog`) on the clean Windows runner, so a control-constructor crash like this fails the build instead of reaching users.
+
 ## [1.3.0] - 2026-12-11
 
 ### Fixed

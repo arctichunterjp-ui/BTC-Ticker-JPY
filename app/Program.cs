@@ -17,7 +17,7 @@ namespace BTCTicker
     static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             // Leave a trace of every start, so a future launch problem can be
             // matched against error.log (Log never throws).
@@ -45,6 +45,33 @@ namespace BTCTicker
                     Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
+                    // CI smoke test: construct the alert-price dialog (the
+                    // exact control tree the menu opens) and force handle
+                    // creation, so a constructor crash like the
+                    // NumericUpDown one fixed in 1.3.1 fails the build
+                    // instead of reaching a user's machine.
+                    if (args.Length > 0 && args[0] == "--selftest-dialog")
+                    {
+                        try
+                        {
+                            TextBox input;
+                            using (var dlg = TickerForm.CreateAlertPriceDialog(
+                                       UiStrings.Get("en"), v => v, 9200000, out input))
+                            {
+                                dlg.Show();
+                                dlg.Close();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // No message box here: CI must fail fast with
+                            // the stack in error.log, never hang on a dialog.
+                            Log.Error("Set alert price dialog (self-test)", ex);
+                            Environment.Exit(1);
+                        }
+                        Log.Write("Self-test dialog OK");
+                        return;
+                    }
                     Application.Run(new TickerForm());
                 }
                 catch (Exception ex)
@@ -139,7 +166,7 @@ namespace BTCTicker
                     long v;
                     if (long.TryParse(File.ReadAllText(SettingsPath).Trim(), NumberStyles.Integer,
                             CultureInfo.InvariantCulture, out v) && v > 0)
-                        // Clamp so a hand-edited value can't crash the NumericUpDown later.
+                        // Clamp so a hand-edited value stays in the dialog's valid range.
                         return Math.Min(Math.Max(v, MinAlertPrice), MaxAlertPrice);
                 }
             }
@@ -765,6 +792,115 @@ namespace BTCTicker
             catch { }
         }
 
+        // Builds the alert-price dialog. Kept separate from
+        // ShowAlertPriceDialog so the CI smoke test (--selftest-dialog)
+        // constructs the exact same control tree.
+        //
+        // The price box is a plain TextBox, NOT a NumericUpDown: the
+        // NumericUpDown constructor measures the font height
+        // (UpDownBase.PreferredHeight -> Font.GetHeight) and that threw
+        // ArgumentException "Parameter is not valid" on Shah's Surface,
+        // so "Set alert price..." never opened (error.log, Dec 11-12
+        // 2026; broken since 1.2.2, surfaced by 1.3.0's error dialog).
+        // A TextBox has no such constructor measurement.
+        internal static Form CreateAlertPriceDialog(UiStrings strings,
+            Func<int, int> px, long currentPrice, out TextBox input)
+        {
+            var dlg = new Form();
+            // No AutoScaleMode here either - see the TickerForm
+            // constructor for why (logfont conversion can throw).
+            // The layout numbers are 96-DPI pixels scaled manually
+            // with px(), exactly like the main window; without this
+            // the dialog renders tiny at 150%/200% display scaling.
+            // No dlg.Font either: it was the only Form.Font assignment
+            // in the app, and font handling is exactly what throws on
+            // some machines - the default font is proven (v1.0).
+            dlg.AutoScaleMode = AutoScaleMode.None;
+            dlg.Text = strings.DialogTitle;
+            dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dlg.StartPosition = FormStartPosition.CenterScreen;
+            dlg.ClientSize = new Size(px(290), px(120));
+            dlg.MaximizeBox = false;
+            dlg.MinimizeBox = false;
+            dlg.ShowInTaskbar = false;
+            dlg.TopMost = true;
+
+            var label = new Label();
+            label.Text = strings.DialogLabel;
+            label.Location = new Point(px(16), px(14));
+            label.Size = new Size(px(260), px(20));
+            dlg.Controls.Add(label);
+
+            input = new TextBox();
+            input.Location = new Point(px(16), px(40));
+            input.Size = new Size(px(180), px(26));
+            input.Text = Math.Min(Math.Max(currentPrice, MinAlertPrice), MaxAlertPrice)
+                .ToString("N0", CultureInfo.InvariantCulture);
+            dlg.Controls.Add(input);
+
+            var yen = new Label();
+            yen.Text = "\u00a5";
+            yen.Location = new Point(px(202), px(43));
+            yen.Size = new Size(px(30), px(20));
+            dlg.Controls.Add(yen);
+
+            var ok = new Button();
+            ok.Text = "OK";
+            ok.Location = new Point(px(104), px(80));
+            ok.Size = new Size(px(80), px(28));
+            dlg.Controls.Add(ok);
+
+            var cancel = new Button();
+            cancel.Text = strings.Cancel;
+            cancel.DialogResult = DialogResult.Cancel;
+            cancel.Location = new Point(px(192), px(80));
+            cancel.Size = new Size(px(80), px(28));
+            dlg.Controls.Add(cancel);
+
+            dlg.AcceptButton = ok;
+            dlg.CancelButton = cancel;
+
+            // Validate on OK instead of trusting a spinner control:
+            // accept digits with optional commas / yen sign / spaces,
+            // keep the dialog open with a gentle message if invalid.
+            var box = input;
+            ok.Click += (s, e) =>
+            {
+                long value;
+                if (TryParseAlertPrice(box.Text, out value))
+                {
+                    dlg.Tag = value;
+                    dlg.DialogResult = DialogResult.OK;
+                    dlg.Close();
+                }
+                else
+                {
+                    MessageBox.Show(dlg, strings.DialogInvalidPrice,
+                        strings.DialogTitle,
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    box.Focus();
+                    box.SelectAll();
+                }
+            };
+
+            return dlg;
+        }
+
+        internal static bool TryParseAlertPrice(string text, out long value)
+        {
+            value = 0;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            string cleaned = text.Replace(",", "").Replace("\u00a5", "")
+                                 .Replace(" ", "").Replace("\u3000", "").Trim();
+            long v;
+            if (!long.TryParse(cleaned, NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out v))
+                return false;
+            if (v < MinAlertPrice || v > MaxAlertPrice) return false;
+            value = v;
+            return true;
+        }
+
         void ShowAlertPriceDialog()
         {
             // Never fail silently: an exception here used to be swallowed by
@@ -772,64 +908,9 @@ namespace BTCTicker
             try
             {
                 if (!Visible) Show();
-                using (var dlg = new Form())
+                TextBox input;
+                using (var dlg = CreateAlertPriceDialog(S, Px, alert.AlertPrice, out input))
                 {
-                    // No AutoScaleMode here either - see the TickerForm
-                    // constructor for why (logfont conversion can throw).
-                    // The layout numbers are 96-DPI pixels scaled manually
-                    // with Px(), exactly like the main window; without this
-                    // the dialog renders tiny at 150%/200% display scaling.
-                    // (The font point size is already DPI-aware.)
-                    dlg.AutoScaleMode = AutoScaleMode.None;
-                    dlg.Font = new Font(FontFamily, 9f);
-                    dlg.Text = S.DialogTitle;
-                    dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
-                    dlg.StartPosition = FormStartPosition.CenterScreen;
-                    dlg.ClientSize = new Size(Px(290), Px(120));
-                    dlg.MaximizeBox = false;
-                    dlg.MinimizeBox = false;
-                    dlg.ShowInTaskbar = false;
-                    dlg.TopMost = true;
-
-                    var label = new Label();
-                    label.Text = S.DialogLabel;
-                    label.Location = new Point(Px(16), Px(14));
-                    label.Size = new Size(Px(260), Px(20));
-                    dlg.Controls.Add(label);
-
-                    var num = new NumericUpDown();
-                    num.Location = new Point(Px(16), Px(40));
-                    num.Size = new Size(Px(180), Px(26));
-                    num.Minimum = MinAlertPrice;
-                    num.Maximum = MaxAlertPrice;
-                    num.Increment = 10000;
-                    num.ThousandsSeparator = true;
-                    num.Value = Math.Min(Math.Max(alert.AlertPrice, MinAlertPrice), MaxAlertPrice);
-                    dlg.Controls.Add(num);
-
-                    var yen = new Label();
-                    yen.Text = "¥";
-                    yen.Location = new Point(Px(202), Px(43));
-                    yen.Size = new Size(Px(30), Px(20));
-                    dlg.Controls.Add(yen);
-
-                    var ok = new Button();
-                    ok.Text = "OK";
-                    ok.DialogResult = DialogResult.OK;
-                    ok.Location = new Point(Px(104), Px(80));
-                    ok.Size = new Size(Px(80), Px(28));
-                    dlg.Controls.Add(ok);
-
-                    var cancel = new Button();
-                    cancel.Text = S.Cancel;
-                    cancel.DialogResult = DialogResult.Cancel;
-                    cancel.Location = new Point(Px(192), Px(80));
-                    cancel.Size = new Size(Px(80), Px(28));
-                    dlg.Controls.Add(cancel);
-
-                    dlg.AcceptButton = ok;
-                    dlg.CancelButton = cancel;
-
                     // The owner is a ShowWithoutActivation tool window and
                     // this is often invoked from the tray menu, so the
                     // dialog could open unseen/unfocused. Force it to the
@@ -838,13 +919,13 @@ namespace BTCTicker
                     {
                         dlg.Activate();
                         dlg.BringToFront();
-                        num.Focus();
-                        num.Select(0, num.Text.Length);
+                        input.Focus();
+                        input.SelectAll();
                     };
 
-                    if (dlg.ShowDialog(this) == DialogResult.OK)
+                    if (dlg.ShowDialog(this) == DialogResult.OK && dlg.Tag is long)
                     {
-                        alert.SetAlertPrice((long)num.Value);
+                        alert.SetAlertPrice((long)dlg.Tag);
                         SaveAlertPrice();
                         _ = UpdatePrice();
                     }

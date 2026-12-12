@@ -35,6 +35,7 @@ namespace BTCTicker
         public string MenuExit;
         public string DialogTitle;
         public string DialogLabel;
+        public string DialogInvalidPrice;
         public string Cancel;
         public string AboutTitle;
         public string AboutBodyFormat;      // {0} = version
@@ -77,6 +78,7 @@ namespace BTCTicker
                 MenuExit = "Exit ticker",
                 DialogTitle = "Set alert price",
                 DialogLabel = "Alert me when BTC/JPY falls to:",
+                DialogInvalidPrice = "Please enter a price in yen (numbers only, e.g. 9,200,000).",
                 Cancel = "Cancel",
                 AboutTitle = "About BTC Ticker",
                 AboutBodyFormat = "BTC Ticker JPY  v{0}\n\n" +
@@ -120,6 +122,7 @@ namespace BTCTicker
                 MenuExit = "終了",
                 DialogTitle = "アラート価格の設定",
                 DialogLabel = "BTC/JPY が次の価格まで下がったら通知：",
+                DialogInvalidPrice = "価格を円で入力してください（数字のみ、例：9,200,000）。",
                 Cancel = "キャンセル",
                 AboutTitle = "BTC Ticker について",
                 AboutBodyFormat = "BTC Ticker JPY  v{0}\n\n" +
