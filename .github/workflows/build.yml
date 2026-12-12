@@ -77,8 +77,10 @@ jobs:
           if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Fatal startup error' -Quiet)) { Write-Error 'error.log contains a fatal startup error' }
           Stop-Process -Id $p.Id -Force
           # Construct the real alert-price dialog: its NumericUpDown
-          # constructor crashed on a user's machine (fixed in 1.3.1 by
-          # switching to a TextBox) without ever opening.
+          # constructor crashed on a user's machine (fixed in 1.4.0 by
+          # switching to a TextBox) without ever opening. The self-test
+          # also builds the styled menu (incl. Sounds submenu) and loads
+          # the embedded sound WAVs.
           $d = Start-Process smoke/win-x64/BTCTicker.exe -ArgumentList '--selftest-dialog' -PassThru -Wait
           if ($d.ExitCode -ne 0) { Write-Error "dialog self-test exited with code $($d.ExitCode)" }
           if (-not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Self-test dialog OK' -Quiet))) { Write-Error 'dialog self-test did not log success' }

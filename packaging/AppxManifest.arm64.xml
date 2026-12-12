@@ -9,7 +9,7 @@
   <Identity
     Name="NihonJFT.BTCTickerJPY"
     Publisher="CN=CF4B7848-0CD6-4468-862C-AED74DDE50B2"
-    Version="1.3.1.0"
+    Version="1.4.0.0"
     ProcessorArchitecture="arm64" />
 
   <Properties>

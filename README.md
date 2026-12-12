@@ -30,7 +30,8 @@ No .NET install needed — everything is included in each package.
 - Shows the live BTC/JPY last traded price from the [bitFlyer public API](https://api.bitflyer.com/v1/ticker?product_code=BTC_JPY), refreshed every 15 seconds
 - Price turns **green** when it ticks up and **red** when it ticks down
 - Sits above the taskbar (bottom-right by default); drag it anywhere
-- **Price alert**: right-click → *Set alert price...* — when BTC falls to your price, the window flashes an "AT YOUR ALERT PRICE" message and plays a sound 3 times. The alert price is saved between runs (the Install.bat app and the script share one settings file; the Microsoft Store version keeps its own — see *Settings*)
+- **Price alert**: right-click → *Set alert price...* — when BTC falls to your price, the window flashes an "AT YOUR ALERT PRICE" message and plays a chime. The alert price is saved between runs (the Install.bat app and the script share one settings file; the Microsoft Store version keeps its own — see *Settings*)
+- **Optional sounds**: right-click → *Sounds* — a soft rising/falling chime on real price moves (0.10% or more; off by default) and a brighter chime when your target price is reached (on by default). Switch either on or off any time
 - **Japanese UI**: the whole interface in Japanese or English — right-click → *Display → Language* (Auto follows Windows)
 - **Tray icon** with the live price as its tooltip; double-click to hide/show the ticker, and it pops a notification when your alert fires
 - **Display options**: Dark/Light theme, Compact/Large size, opacity, and an always-on-top switch — right-click → *Display*

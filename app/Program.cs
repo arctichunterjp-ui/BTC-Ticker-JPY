@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
-using System.Media;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -48,7 +47,7 @@ namespace BTCTicker
                     // CI smoke test: construct the alert-price dialog (the
                     // exact control tree the menu opens) and force handle
                     // creation, so a constructor crash like the
-                    // NumericUpDown one fixed in 1.3.1 fails the build
+                    // NumericUpDown one fixed in 1.4.0 fails the build
                     // instead of reaching a user's machine.
                     if (args.Length > 0 && args[0] == "--selftest-dialog")
                     {
@@ -70,8 +69,15 @@ namespace BTCTicker
                                 var radio = new ToolStripMenuItem("Dark");
                                 radio.Checked = true;
                                 sub.DropDownItems.Add(radio);
+                                var sounds = new ToolStripMenuItem("Sounds");
+                                var moveItem = new ToolStripMenuItem("Price up / down");
+                                var targetItem = new ToolStripMenuItem("Target reached");
+                                targetItem.Checked = true;
+                                sounds.DropDownItems.Add(moveItem);
+                                sounds.DropDownItems.Add(targetItem);
                                 menu.Items.Add("Set alert price...");
                                 menu.Items.Add(sub);
+                                menu.Items.Add(sounds);
                                 menu.Items.Add(new ToolStripSeparator());
                                 menu.Items.Add("Exit ticker");
                                 TickerForm.StyleMenu(menu, Palette.For("dark"),
@@ -80,6 +86,11 @@ namespace BTCTicker
                                 if (handle == IntPtr.Zero)
                                     throw new InvalidOperationException("menu handle");
                             }
+                            // The embedded sound WAVs must load (no
+                            // playback in CI - just prove the resources
+                            // are present and valid).
+                            if (!TickerSounds.SelfTestLoad())
+                                throw new InvalidOperationException("sound resources");
                         }
                         catch (Exception ex)
                         {
@@ -253,6 +264,8 @@ namespace BTCTicker
         const string PrivacyUrl = "https://sites.google.com/view/btcticker-privacy";
 
         readonly AlertState alert; // alert rules live in AlertLogic.cs (unit-tested)
+        readonly MoveSoundTracker moveSounds = new MoveSoundTracker();       // core SoundLogic.cs
+        readonly TargetCrossingTracker targetCrossing = new TargetCrossingTracker();
         readonly UiSettings ui;    // display preferences (ui.txt)
         UiStrings S;               // text in the current language
         Palette pal;               // colours in the current theme
@@ -671,6 +684,22 @@ namespace BTCTicker
             mascotItem.Click += (s, e) => ChangeUi(() => ui.Mascot = !ui.Mascot);
 
             menu.Items.Add(SubMenu(S.MenuDisplay, language, theme, size, opacity, topMost, mascotItem));
+
+            var soundMove = new ToolStripMenuItem(S.MenuSoundMove);
+            soundMove.Checked = ui.SoundMove;
+            soundMove.Click += (s, e) =>
+            {
+                ChangeUi(() => ui.SoundMove = !ui.SoundMove);
+                if (ui.SoundMove) TickerSounds.PlayUp(); // preview what you just enabled
+            };
+            var soundTarget = new ToolStripMenuItem(S.MenuSoundTarget);
+            soundTarget.Checked = ui.SoundTarget;
+            soundTarget.Click += (s, e) =>
+            {
+                ChangeUi(() => ui.SoundTarget = !ui.SoundTarget);
+                if (ui.SoundTarget) TickerSounds.PlayTarget(); // preview
+            };
+            menu.Items.Add(SubMenu(S.MenuSounds, soundMove, soundTarget));
             menu.Items.Add(S.MenuShowHide, null, (s, e) => ToggleVisible());
             menu.Items.Add(S.MenuResetPosition, null, (s, e) => { Location = DefaultLocation(); SavePosition(); });
             menu.Items.Add(S.MenuAbout, null, (s, e) => ShowAbout());
@@ -876,15 +905,36 @@ namespace BTCTicker
 
                     var result = alert.Evaluate(price);
                     ApplyMood(moods.Update(price, result));
+
+                    // Optional sounds (right-click -> Sounds). The target
+                    // chime fires once when the price crosses the alert
+                    // price in either direction (re-arms 0.5% away), and
+                    // also when the classic alert first fires - e.g. the
+                    // app starts with the price already at the alert.
+                    // The up/down chimes need a 0.10% move since the last
+                    // reference price, so they never chirp every poll.
+                    // Rules live in core SoundLogic.cs (unit-tested);
+                    // playback is guarded in TickerSounds.
+                    bool crossedTarget = targetCrossing.Update(price, alert.AlertPrice);
+                    MoveSound move = moveSounds.Update(price);
+                    bool targetChimed = false;
+                    if ((crossedTarget || result.ShouldBeep) && ui.SoundTarget)
+                    {
+                        TickerSounds.PlayTarget();
+                        targetChimed = true;
+                    }
+                    if (!targetChimed && ui.SoundMove)
+                    {
+                        if (move == MoveSound.Up) TickerSounds.PlayUp();
+                        else if (move == MoveSound.Down) TickerSounds.PlayDown();
+                    }
+
                     if (result.AtAlert)
                     {
                         subLabel.ForeColor = pal.Alert;
                         subLabel.Text = S.AtAlert;
                         if (result.ShouldBeep)
-                        {
-                            PlayAlert();
                             ShowBalloon(price);
-                        }
                     }
                     else
                     {
@@ -1066,6 +1116,7 @@ namespace BTCTicker
                     if (dlg.ShowDialog(this) == DialogResult.OK && dlg.Tag is long)
                     {
                         alert.SetAlertPrice((long)dlg.Tag);
+                        targetCrossing.Reset();
                         SaveAlertPrice();
                         _ = UpdatePrice();
                     }
@@ -1108,16 +1159,5 @@ namespace BTCTicker
             catch (Exception ex) { Log.Error("Open log folder", ex); }
         }
 
-        void PlayAlert()
-        {
-            Task.Run(() =>
-            {
-                for (int i = 0; i < 3; i++)
-                {
-                    SystemSounds.Exclamation.Play();
-                    Thread.Sleep(700);
-                }
-            });
-        }
     }
 }

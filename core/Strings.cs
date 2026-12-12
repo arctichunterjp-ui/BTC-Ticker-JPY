@@ -28,6 +28,9 @@ namespace BTCTicker
         public string MenuOpacity;
         public string MenuAlwaysOnTop;
         public string MenuMascot;
+        public string MenuSounds;
+        public string MenuSoundMove;
+        public string MenuSoundTarget;
         public string MenuShowHide;
         public string MenuResetPosition;
         public string MenuAbout;
@@ -71,6 +74,9 @@ namespace BTCTicker
                 MenuOpacity = "Opacity",
                 MenuAlwaysOnTop = "Always on top",
                 MenuMascot = "Mascot (Bit)",
+                MenuSounds = "Sounds",
+                MenuSoundMove = "Price up / down",
+                MenuSoundTarget = "Target reached",
                 MenuShowHide = "Show / hide ticker",
                 MenuResetPosition = "Reset position",
                 MenuAbout = "About...",
@@ -115,6 +121,9 @@ namespace BTCTicker
                 MenuOpacity = "不透明度",
                 MenuAlwaysOnTop = "常に手前に表示",
                 MenuMascot = "マスコット（Bit）",
+                MenuSounds = "サウンド",
+                MenuSoundMove = "価格の上昇 / 下降",
+                MenuSoundTarget = "目標価格に到達",
                 MenuShowHide = "表示 / 非表示",
                 MenuResetPosition = "位置をリセット",
                 MenuAbout = "バージョン情報...",

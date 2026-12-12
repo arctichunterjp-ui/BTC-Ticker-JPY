@@ -27,6 +27,10 @@ namespace BTCTicker
         public bool TopMost = true;
         /// <summary>Show the Bit mascot in the ticker window and as the tray icon.</summary>
         public bool Mascot = true;
+        /// <summary>Soft chime when the price moves up/down by 0.10% or more. Off by default.</summary>
+        public bool SoundMove = false;
+        /// <summary>Chime when the price reaches the alert (target) price. On by default.</summary>
+        public bool SoundTarget = true;
 
         /// <summary>Resolve a language setting to "en" or "ja" ("auto" follows Windows).</summary>
         public static string ResolveLanguage(string language)
@@ -63,6 +67,8 @@ namespace BTCTicker
                 bool tm;
                 if (map.TryGetValue("topmost", out v) && bool.TryParse(v, out tm)) s.TopMost = tm;
                 if (map.TryGetValue("mascot", out v) && bool.TryParse(v, out tm)) s.Mascot = tm;
+                if (map.TryGetValue("soundmove", out v) && bool.TryParse(v, out tm)) s.SoundMove = tm;
+                if (map.TryGetValue("soundtarget", out v) && bool.TryParse(v, out tm)) s.SoundTarget = tm;
             }
             catch { }
             return s;
@@ -81,6 +87,8 @@ namespace BTCTicker
                     "opacity=" + Opacity.ToString(CultureInfo.InvariantCulture),
                     "topmost=" + (TopMost ? "true" : "false"),
                     "mascot=" + (Mascot ? "true" : "false"),
+                    "soundmove=" + (SoundMove ? "true" : "false"),
+                    "soundtarget=" + (SoundTarget ? "true" : "false"),
                 });
             }
             catch { }

@@ -2,7 +2,11 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
-## [1.3.1] - 2026-12-12
+## [1.4.0] - 2026-12-12
+
+### Added
+- **Optional price sounds** (right-click → *Sounds*): a soft rising chime when the price moves up and a soft falling tone when it moves down — only on a real move of 0.10% or more, never on every poll — plus a brighter three-note chime when the price reaches your alert (target) price, crossing in either direction, re-arming after the price moves 0.5% away. The target chime is on by default (it replaces the old Windows exclamation beeps); price up/down sounds are off by default. Both are simple on/off switches, remembered between runs, and switching one on plays a preview. The sounds are small original tones composed for this app.
+- **CI dialog smoke test**: the launch smoke test now also constructs the real alert-price dialog and the styled menu (`--selftest-dialog`, including the Sounds submenu and loading the embedded sound files) on the clean Windows runner, so a control-constructor crash like the one below fails the build instead of reaching users.
 
 ### Fixed
 - **"Set alert price..." crashed before the dialog could open** (the 1.3.0 error box reported "Parameter is not valid"). The number spinner control (`NumericUpDown`) measures the font height inside its constructor, and that measurement throws `ArgumentException` on some machines — Shah's Surface included, where error.log shows the identical stack on every click since 1.2.2. The price box is now a plain text field: type the yen price (commas optional), OK validates it and keeps the dialog open with a gentle message if the input is not a number. The dialog's custom font assignment (the only one in the app) was also removed, returning to the proven default font.
@@ -10,8 +14,7 @@ All notable changes to BTC Ticker JPY. Versions match the Microsoft Store packag
 ### Changed
 - **Right-click menu restyled to match the ticker** (and Windows 11): charcoal background, light text, Bitcoin-orange hover accent and tick, roomier item padding — following the dark/light theme setting. Same items, same behaviour; if styling ever fails the classic menu is used instead.
 
-### Added
-- **CI dialog smoke test**: the launch smoke test now also constructs the real alert-price dialog (`--selftest-dialog`) on the clean Windows runner, so a control-constructor crash like this fails the build instead of reaching users.
+*(1.3.1 was built with the dialog fix and menu restyle but never released; 1.4.0 supersedes it and ships everything together.)*
 
 ## [1.3.0] - 2026-12-11
 
