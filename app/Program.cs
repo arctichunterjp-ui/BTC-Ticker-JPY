@@ -61,6 +61,25 @@ namespace BTCTicker
                                 dlg.Show();
                                 dlg.Close();
                             }
+                            // Same for the styled context menu (custom
+                            // renderer + submenu + check + separator):
+                            // construction must never throw either.
+                            using (var menu = new ContextMenuStrip())
+                            {
+                                var sub = new ToolStripMenuItem("Display");
+                                var radio = new ToolStripMenuItem("Dark");
+                                radio.Checked = true;
+                                sub.DropDownItems.Add(radio);
+                                menu.Items.Add("Set alert price...");
+                                menu.Items.Add(sub);
+                                menu.Items.Add(new ToolStripSeparator());
+                                menu.Items.Add("Exit ticker");
+                                TickerForm.StyleMenu(menu, Palette.For("dark"),
+                                    v => v, "Segoe UI");
+                                var handle = menu.Handle; // force handle creation
+                                if (handle == IntPtr.Zero)
+                                    throw new InvalidOperationException("menu handle");
+                            }
                         }
                         catch (Exception ex)
                         {
@@ -127,6 +146,101 @@ namespace BTCTicker
                 Alert = Color.Gold,
                 Stale = Color.Gray,
             };
+        }
+    }
+
+    /// <summary>
+    /// Context-menu colours matching the ticker window (Shah asked for a
+    /// Windows 11 look instead of the classic light WinForms menu):
+    /// charcoal background, light text, Bitcoin-orange hover accent.
+    /// Theme-aware - the light theme gets the matching light menu.
+    /// </summary>
+    class TickerMenuColorTable : ProfessionalColorTable
+    {
+        readonly Palette pal;
+        static readonly Color Orange = Color.FromArgb(247, 147, 26); // Bitcoin orange
+        public TickerMenuColorTable(Palette palette) { pal = palette; UseSystemColors = false; }
+
+        public override Color ToolStripDropDownBackground { get { return pal.Bg; } }
+        public override Color MenuBorder { get { return pal.Border; } }
+        public override Color MenuItemBorder { get { return Orange; } }
+        public override Color MenuItemSelected { get { return Hover; } }
+        public override Color MenuItemSelectedGradientBegin { get { return Hover; } }
+        public override Color MenuItemSelectedGradientEnd { get { return Hover; } }
+        public override Color MenuItemPressedGradientBegin { get { return Hover; } }
+        public override Color MenuItemPressedGradientEnd { get { return Hover; } }
+        public override Color ImageMarginGradientBegin { get { return pal.Bg; } }
+        public override Color ImageMarginGradientMiddle { get { return pal.Bg; } }
+        public override Color ImageMarginGradientEnd { get { return pal.Bg; } }
+        public override Color SeparatorDark { get { return pal.Border; } }
+        public override Color SeparatorLight { get { return pal.Bg; } }
+        public override Color CheckBackground { get { return Hover; } }
+        public override Color CheckSelectedBackground { get { return Orange; } }
+        public override Color CheckPressedBackground { get { return Orange; } }
+
+        Color Hover
+        {
+            get
+            {
+                // Blend the background toward orange for a warm hover tint.
+                return Color.FromArgb(
+                    pal.Bg.R + (Orange.R - pal.Bg.R) / 4,
+                    pal.Bg.G + (Orange.G - pal.Bg.G) / 4,
+                    pal.Bg.B + (Orange.B - pal.Bg.B) / 4);
+            }
+        }
+    }
+
+    class TickerMenuRenderer : ToolStripProfessionalRenderer
+    {
+        readonly Palette pal;
+        static readonly Color Orange = Color.FromArgb(247, 147, 26);
+        public TickerMenuRenderer(Palette palette)
+            : base(new TickerMenuColorTable(palette)) { pal = palette; }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            var item = e.Item;
+            if (item.Selected && item.Enabled)
+            {
+                var rect = new Rectangle(Point.Empty, item.Size);
+                using (var brush = new SolidBrush(ColorTable.MenuItemSelected))
+                    e.Graphics.FillRectangle(brush, rect);
+                // Orange accent bar down the left edge of the hovered item.
+                using (var brush = new SolidBrush(Orange))
+                    e.Graphics.FillRectangle(brush, new Rectangle(0, 0, 3, item.Height));
+            }
+            else
+            {
+                base.OnRenderMenuItemBackground(e);
+            }
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Enabled ? pal.Price : pal.Stale;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = pal.Sub;
+            base.OnRenderArrow(e);
+        }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            // Orange tick instead of the classic boxed check.
+            var r = e.ImageRectangle;
+            using (var pen = new Pen(Orange, 2f))
+            {
+                e.Graphics.DrawLines(pen, new[]
+                {
+                    new Point(r.Left + 2, r.Top + r.Height / 2),
+                    new Point(r.Left + r.Width / 3, r.Bottom - 3),
+                    new Point(r.Right - 2, r.Top + 3),
+                });
+            }
         }
     }
 
@@ -501,6 +615,30 @@ namespace BTCTicker
             return item;
         }
 
+        // Applies the ticker look to a menu and all its submenus.
+        // Guarded end to end: styling must never break the menu itself -
+        // on any failure the classic default renderer stays.
+        internal static void StyleMenu(ToolStripDropDown menu, Palette palette,
+            Func<int, int> px, string fontFamily)
+        {
+            try
+            {
+                menu.Renderer = new TickerMenuRenderer(palette);
+                menu.BackColor = palette.Bg;
+                menu.ForeColor = palette.Price;
+                try { menu.Font = new Font(fontFamily, 10f); } catch { }
+                foreach (ToolStripItem item in menu.Items)
+                {
+                    item.ForeColor = palette.Price;
+                    item.Padding = new Padding(px(6), px(5), px(6), px(5));
+                    var sub = item as ToolStripMenuItem;
+                    if (sub != null && sub.HasDropDownItems)
+                        StyleMenu(sub.DropDown, palette, px, fontFamily);
+                }
+            }
+            catch (Exception ex) { Log.Error("Style menu", ex); }
+        }
+
         void RebuildMenu()
         {
             var old = menu;
@@ -539,6 +677,8 @@ namespace BTCTicker
             menu.Items.Add(S.MenuOpenLog, null, (s, e) => OpenLogFolder());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(S.MenuExit, null, (s, e) => Close());
+
+            StyleMenu(menu, pal, Px, FontFamily);
 
             ContextMenuStrip = menu;
             priceLabel.ContextMenuStrip = menu;
