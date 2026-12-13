@@ -2,11 +2,20 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
-## [1.4.1] - 2026-12-13
+## [1.4.2] - 2026-12-13
 
 ### Fixed
 - **"Set alert price..." still failed with "Parameter is not valid" in 1.4.0 — real root cause found.** `ApplyFonts` disposed the labels' *previous* fonts, and on the first call that previous font is the inherited, process-wide `Control.DefaultFont`. Disposing that shared font broke every control created afterwards that reads its font height (`NumericUpDown` in 1.2.2/1.3.0, the replacement `TextBox` in 1.4.0 — which is why swapping the control did not cure it). Only the fonts the app created itself are disposed now. This is also the most likely real cause behind the 1.2.0/1.2.1 launch crashes on the certification machines. Diagnosis and fix contributed by Shah.
 - **CI smoke test strengthened**: `--selftest-dialog` now constructs the main form first (running `ApplyFonts`, like a real launch) and checks the shared default font is still alive before building the dialog. The old self-test built the dialog in isolation, which is exactly why it missed this bug.
+- **Japanese full-width digits are accepted in "Set alert price"**: `９２０００００`, full-width commas and the yen sign no longer show "invalid price". The parser moved into the shared core (`PriceParser`, unit-tested) and the Linux dialog uses it too; on Linux an invalid price now keeps the dialog open with a message instead of closing like Cancel.
+- **Moving the ticker between monitors with different display scaling** now re-applies the layout, fonts and menu spacing (`OnDpiChanged`). Label and menu fonts are sized in pixels with the same factor as the layout, so text and window stay in step.
+- **Menu font handle leak**: the right-click menu created a new font for the menu and every submenu on each setting change and never released them. One shared font per menu build now, disposed one generation later.
+- **`Install.bat` could not update a running ticker** (Windows will not overwrite a running .exe, and the failure went unnoticed). It now stops the running copy first and stops with an error if the copy fails.
+
+### Changed
+- **CI**: GitHub Releases, the NuGet package and the Linux tarballs are now published only after the unit tests and the launch smoke test pass. The smoke test also fails on guarded font / icon / mascot errors in `error.log`, not only on fatal startup errors.
+
+*(1.4.1 was built with the root-cause dialog fix but never released; 1.4.2 supersedes it and ships everything together.)*
 
 ## [1.4.0] - 2026-12-12
 

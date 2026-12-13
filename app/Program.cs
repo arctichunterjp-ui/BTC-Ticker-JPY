@@ -97,8 +97,9 @@ namespace BTCTicker
                                 menu.Items.Add(sounds);
                                 menu.Items.Add(new ToolStripSeparator());
                                 menu.Items.Add("Exit ticker");
-                                TickerForm.StyleMenu(menu, Palette.For("dark"),
-                                    v => v, "Segoe UI");
+                                using (var menuFont = new Font("Segoe UI", 13f, FontStyle.Regular, GraphicsUnit.Pixel))
+                                    TickerForm.StyleMenu(menu, Palette.For("dark"),
+                                        v => v, menuFont);
                                 var handle = menu.Handle; // force handle creation
                                 if (handle == IntPtr.Zero)
                                     throw new InvalidOperationException("menu handle");
@@ -345,6 +346,8 @@ namespace BTCTicker
         // font that was merely inherited: see ApplyFonts.
         Font priceFont;
         Font subFont;
+        Font menuFont;        // font of the current menu
+        Font olderMenuFont;   // font of the previous menu (see RebuildMenu)
         Icon shownTrayIcon;    // what the tray shows now (avoids redundant updates)
         Mood mood = Mood.Flat;
         int mascotFrame = 0;
@@ -493,6 +496,7 @@ namespace BTCTicker
             base.OnLoad(e);
             // The handle exists now, so DeviceDpi is real: re-apply the
             // layout at the monitor's scale before positioning the window.
+            ApplyFonts();  // pixel fonts depend on the real DPI, known only now
             ApplyLayout();
             ApplyRoundedCorners();
             // Size is final (DPI-scaled) here, so place the window now.
@@ -544,8 +548,11 @@ namespace BTCTicker
             try
             {
                 // Create both first, so a failure leaves the labels unchanged.
-                var newPrice = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
-                var newSub = new Font(FontFamily, Large ? 11.5f : 9f);
+                // Pixel sizes (24/17/11.5/9 pt at 96 DPI) scaled by Px(), the same
+                // factor as the layout, so text and window stay in step on every
+                // monitor (point sizes follow the system DPI, not this window's).
+                var newPrice = new Font(FontFamily, Px(Large ? 32 : 23), FontStyle.Bold, GraphicsUnit.Pixel);
+                var newSub = new Font(FontFamily, Px(Large ? 15 : 12), FontStyle.Regular, GraphicsUnit.Pixel);
                 priceLabel.Font = newPrice;
                 subLabel.Font = newSub;
 
@@ -575,7 +582,8 @@ namespace BTCTicker
         // DeviceDpi is only valid once the window handle exists, so OnLoad
         // calls ApplyLayout() again after the form is created; before that
         // it returns 96 and the scale is 1.
-        float UiScale { get { return Math.Max(1f, DeviceDpi / 96f); } }
+        int dpiOverride = 0; // set by OnDpiChanged to the new monitor's DPI
+        float UiScale { get { return Math.Max(1f, (dpiOverride > 0 ? dpiOverride : DeviceDpi) / 96f); } }
         int Px(int v) { return (int)Math.Round(v * UiScale); }
 
         void ApplyLayout()
@@ -602,6 +610,25 @@ namespace BTCTicker
                 subLabel.Location = new Point(Px(12) + mw, Px(44));
                 subLabel.Size = new Size(Px(310), Px(22));
             }
+        }
+
+        // Dragging the ticker to a monitor with a different scale (e.g. 100% ->
+        // 150%): AutoScaleMode.None means WinForms will not rescale anything,
+        // so redo fonts, layout and menu padding for the new DPI ourselves.
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            if (!uiReady) return;
+            try
+            {
+                dpiOverride = e.DeviceDpiNew;
+                ApplyFonts();
+                ApplyLayout();
+                RebuildMenu();
+                ClampToScreen();
+                Invalidate();
+            }
+            catch (Exception ex) { Log.Error("DPI change", ex); }
         }
 
         void ClampToScreen()
@@ -665,21 +692,23 @@ namespace BTCTicker
         // Guarded end to end: styling must never break the menu itself -
         // on any failure the classic default renderer stays.
         internal static void StyleMenu(ToolStripDropDown menu, Palette palette,
-            Func<int, int> px, string fontFamily)
+            Func<int, int> px, Font font)
         {
             try
             {
                 menu.Renderer = new TickerMenuRenderer(palette);
                 menu.BackColor = palette.Bg;
                 menu.ForeColor = palette.Price;
-                try { menu.Font = new Font(fontFamily, 10f); } catch { }
+                // One shared font for the menu and all submenus (the owner
+                // disposes it); a null font just keeps the default one.
+                if (font != null) { try { menu.Font = font; } catch { } }
                 foreach (ToolStripItem item in menu.Items)
                 {
                     item.ForeColor = palette.Price;
                     item.Padding = new Padding(px(6), px(5), px(6), px(5));
                     var sub = item as ToolStripMenuItem;
                     if (sub != null && sub.HasDropDownItems)
-                        StyleMenu(sub.DropDown, palette, px, fontFamily);
+                        StyleMenu(sub.DropDown, palette, px, font);
                 }
             }
             catch (Exception ex) { Log.Error("Style menu", ex); }
@@ -740,7 +769,10 @@ namespace BTCTicker
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(S.MenuExit, null, (s, e) => Close());
 
-            StyleMenu(menu, pal, Px, FontFamily);
+            Font newMenuFont = null;
+            try { newMenuFont = new Font(FontFamily, Px(13), FontStyle.Regular, GraphicsUnit.Pixel); }
+            catch (Exception ex) { Log.Error("Menu font", ex); }
+            StyleMenu(menu, pal, Px, newMenuFont);
 
             ContextMenuStrip = menu;
             priceLabel.ContextMenuStrip = menu;
@@ -748,6 +780,14 @@ namespace BTCTicker
             mascot.ContextMenuStrip = menu;
             tray.ContextMenuStrip = menu;
             if (old != null) old.Dispose();
+
+            // The old menu may still be mid-click (this runs from its own
+            // item's Click handler), so its font must outlive this call:
+            // keep the previous font one more generation, dispose the one
+            // before that. Never dispose a font a live menu is using.
+            if (olderMenuFont != null) olderMenuFont.Dispose();
+            olderMenuFont = menuFont;
+            menuFont = newMenuFont;
         }
 
         // ---- Bit the mascot -------------------------------------------------
@@ -1111,17 +1151,9 @@ namespace BTCTicker
 
         internal static bool TryParseAlertPrice(string text, out long value)
         {
-            value = 0;
-            if (string.IsNullOrWhiteSpace(text)) return false;
-            string cleaned = text.Replace(",", "").Replace("\u00a5", "")
-                                 .Replace(" ", "").Replace("\u3000", "").Trim();
-            long v;
-            if (!long.TryParse(cleaned, NumberStyles.Integer,
-                    CultureInfo.InvariantCulture, out v))
-                return false;
-            if (v < MinAlertPrice || v > MaxAlertPrice) return false;
-            value = v;
-            return true;
+            // Shared, unit-tested parser (core/PriceParser.cs): also accepts the
+            // full-width digits, comma and yen sign a Japanese IME types.
+            return PriceParser.TryParse(text, MinAlertPrice, MaxAlertPrice, out value);
         }
 
         void ShowAlertPriceDialog()

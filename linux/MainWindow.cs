@@ -594,7 +594,7 @@ namespace BTCTicker.LinuxApp
         public AlertPriceDialog(BTCTicker.UiStrings S, string fontFamily, long current)
         {
             Title = S.DialogTitle;
-            Width = 320; Height = 170;
+            Width = 320; Height = 210;
             CanResize = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily(fontFamily);
@@ -605,14 +605,24 @@ namespace BTCTicker.LinuxApp
 
             var ok = new Button { Content = "OK", Width = 84 };
             var cancel = new Button { Content = S.Cancel, Width = 84 };
+            // Invalid input keeps the dialog open with a message (it used to
+            // close silently, exactly like Cancel). The shared parser also
+            // accepts full-width digits typed with a Japanese IME.
+            var error = new TextBlock
+            {
+                Text = S.DialogInvalidPrice,
+                Foreground = Brushes.IndianRed,
+                IsVisible = false,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(16, 6, 16, 0),
+            };
             ok.Click += (s, e) =>
             {
                 long v;
-                if (long.TryParse(input.Text.Replace(",", "").Replace("¥", "").Trim(),
-                        NumberStyles.Integer, CultureInfo.InvariantCulture, out v))
+                if (BTCTicker.PriceParser.TryParse(input.Text, 1, 1000000000, out v))
                     Close(v);
                 else
-                    Close(null);
+                    error.IsVisible = true;
             };
             cancel.Click += (s, e) => Close(null);
 
@@ -629,6 +639,7 @@ namespace BTCTicker.LinuxApp
             var stack = new StackPanel();
             stack.Children.Add(label);
             stack.Children.Add(input);
+            stack.Children.Add(error);
             stack.Children.Add(buttons);
             Content = stack;
         }
