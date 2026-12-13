@@ -69,6 +69,13 @@ namespace BTCTicker
                                 // machines after ApplyFonts disposed it.
                                 if (Control.DefaultFont.Height <= 0)
                                     throw new InvalidOperationException("default font");
+                                // Exercise the label MeasureText path that
+                                // paint uses (GetPreferredSize ->
+                                // TextRenderer -> FontCache -> SizeInPoints):
+                                // pixel-unit label fonts threw here on CI
+                                // Dec 13, 2026. Must never throw.
+                                foreach (Control c in form.Controls)
+                                    c.GetPreferredSize(Size.Empty);
                             }
                             TextBox input;
                             using (var dlg = TickerForm.CreateAlertPriceDialog(
@@ -97,7 +104,7 @@ namespace BTCTicker
                                 menu.Items.Add(sounds);
                                 menu.Items.Add(new ToolStripSeparator());
                                 menu.Items.Add("Exit ticker");
-                                using (var menuFont = new Font("Segoe UI", 13f, FontStyle.Regular, GraphicsUnit.Pixel))
+                                using (var menuFont = new Font("Segoe UI", 10f, FontStyle.Regular))
                                     TickerForm.StyleMenu(menu, Palette.For("dark"),
                                         v => v, menuFont);
                                 var handle = menu.Handle; // force handle creation
@@ -496,7 +503,7 @@ namespace BTCTicker
             base.OnLoad(e);
             // The handle exists now, so DeviceDpi is real: re-apply the
             // layout at the monitor's scale before positioning the window.
-            ApplyFonts();  // pixel fonts depend on the real DPI, known only now
+            ApplyFonts();  // re-apply now the real monitor DPI is known
             ApplyLayout();
             ApplyRoundedCorners();
             // Size is final (DPI-scaled) here, so place the window now.
@@ -548,11 +555,20 @@ namespace BTCTicker
             try
             {
                 // Create both first, so a failure leaves the labels unchanged.
-                // Pixel sizes (24/17/11.5/9 pt at 96 DPI) scaled by Px(), the same
-                // factor as the layout, so text and window stay in step on every
-                // monitor (point sizes follow the system DPI, not this window's).
-                var newPrice = new Font(FontFamily, Px(Large ? 32 : 23), FontStyle.Bold, GraphicsUnit.Pixel);
-                var newSub = new Font(FontFamily, Px(Large ? 15 : 12), FontStyle.Regular, GraphicsUnit.Pixel);
+                // Point sizes ONLY - never GraphicsUnit.Pixel. WinForms'
+                // FontCache reads Font.SizeInPoints when measuring text
+                // (Label paint); for a pixel-unit font that getter converts
+                // via Font.GetHeight(desktop Graphics), which throws
+                // ArgumentException "Parameter is not valid" in sessions
+                // without a full interactive desktop - CI runners and Store
+                // certification machines (smoke failure Dec 13, 2026, the
+                // same session class that failed 1.2.0/1.2.1). A point-unit
+                // font's SizeInPoints returns Size directly, no GDI+ call.
+                // Under PerMonitorV2 the GDI text path scales point sizes by
+                // the window's monitor DPI, keeping text in step with the
+                // Px()-scaled layout; OnDpiChanged re-applies layout/menu.
+                var newPrice = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
+                var newSub = new Font(FontFamily, Large ? 11.5f : 9f);
                 priceLabel.Font = newPrice;
                 subLabel.Font = newSub;
 
@@ -770,7 +786,9 @@ namespace BTCTicker
             menu.Items.Add(S.MenuExit, null, (s, e) => Close());
 
             Font newMenuFont = null;
-            try { newMenuFont = new Font(FontFamily, Px(13), FontStyle.Regular, GraphicsUnit.Pixel); }
+            // Point size only - pixel-unit fonts throw in Font.SizeInPoints
+            // on non-interactive sessions (see ApplyFonts).
+            try { newMenuFont = new Font(FontFamily, 10f, FontStyle.Regular); }
             catch (Exception ex) { Log.Error("Menu font", ex); }
             StyleMenu(menu, pal, Px, newMenuFont);
 
