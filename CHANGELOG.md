@@ -2,6 +2,12 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [1.4.1] - 2026-12-13
+
+### Fixed
+- **"Set alert price..." still failed with "Parameter is not valid" in 1.4.0 — real root cause found.** `ApplyFonts` disposed the labels' *previous* fonts, and on the first call that previous font is the inherited, process-wide `Control.DefaultFont`. Disposing that shared font broke every control created afterwards that reads its font height (`NumericUpDown` in 1.2.2/1.3.0, the replacement `TextBox` in 1.4.0 — which is why swapping the control did not cure it). Only the fonts the app created itself are disposed now. This is also the most likely real cause behind the 1.2.0/1.2.1 launch crashes on the certification machines. Diagnosis and fix contributed by Shah.
+- **CI smoke test strengthened**: `--selftest-dialog` now constructs the main form first (running `ApplyFonts`, like a real launch) and checks the shared default font is still alive before building the dialog. The old self-test built the dialog in isolation, which is exactly why it missed this bug.
+
 ## [1.4.0] - 2026-12-12
 
 ### Added

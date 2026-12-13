@@ -53,6 +53,23 @@ namespace BTCTicker
                     {
                         try
                         {
+                            // Construct the main form FIRST: its constructor
+                            // runs ApplyFonts, exactly like a real launch.
+                            // The old self-test built the dialog in isolation
+                            // and so missed the disposed-DefaultFont bug that
+                            // broke "Set alert price" on real machines - the
+                            // dialog only fails when created AFTER ApplyFonts.
+                            using (var form = new TickerForm())
+                            {
+                                var handle = form.Handle; // force handle creation
+                                if (handle == IntPtr.Zero)
+                                    throw new InvalidOperationException("form handle");
+                                // The shared default font must still be alive:
+                                // reading its height is what threw on users'
+                                // machines after ApplyFonts disposed it.
+                                if (Control.DefaultFont.Height <= 0)
+                                    throw new InvalidOperationException("default font");
+                            }
                             TextBox input;
                             using (var dlg = TickerForm.CreateAlertPriceDialog(
                                        UiStrings.Get("en"), v => v, 9200000, out input))
@@ -324,6 +341,10 @@ namespace BTCTicker
         readonly MoodTracker moods = new MoodTracker();
         readonly System.Windows.Forms.Timer mascotTimer = new System.Windows.Forms.Timer();
         Icon appIcon;          // the classic coin icon, used when the mascot is off
+        // The two label fonts WE created (and so may dispose). Never dispose a
+        // font that was merely inherited: see ApplyFonts.
+        Font priceFont;
+        Font subFont;
         Icon shownTrayIcon;    // what the tray shows now (avoids redundant updates)
         Mood mood = Mood.Flat;
         int mascotFrame = 0;
@@ -522,12 +543,24 @@ namespace BTCTicker
         {
             try
             {
-                var oldPrice = priceLabel.Font;
-                var oldSub = subLabel.Font;
-                priceLabel.Font = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
-                subLabel.Font = new Font(FontFamily, Large ? 11.5f : 9f);
-                oldPrice.Dispose();
-                oldSub.Dispose();
+                // Create both first, so a failure leaves the labels unchanged.
+                var newPrice = new Font(FontFamily, Large ? 24f : 17f, FontStyle.Bold);
+                var newSub = new Font(FontFamily, Large ? 11.5f : 9f);
+                priceLabel.Font = newPrice;
+                subLabel.Font = newSub;
+
+                // Dispose ONLY the fonts this method created earlier. Before
+                // the first call the labels' Font is inherited from the
+                // process-wide Control.DefaultFont; disposing THAT shared
+                // font (as the old code did) breaks every control created
+                // afterwards that reads its font height - TextBox,
+                // NumericUpDown, ... - and made "Set alert price" fail with
+                // "Parameter is not valid" (Font.GetHeight, see error.log).
+                // Diagnosis and fix contributed by Shah, Dec 13, 2026.
+                if (priceFont != null) priceFont.Dispose();
+                if (subFont != null) subFont.Dispose();
+                priceFont = newPrice;
+                subFont = newSub;
             }
             catch (Exception ex)
             {
