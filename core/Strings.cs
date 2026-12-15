@@ -8,8 +8,9 @@ namespace BTCTicker
     public class UiStrings
     {
         public string Connecting;
-        public string AtAlert;
-        public string SpotBelowFormat;      // {0} = alert price, {1} = percent
+        public string AtAlertFormat;        // {0} = alert price, {1} = 0.0
+        public string SpotAboveFormat;      // {0} = alert price, {1} = percent above current price
+        public string SpotBelowFormat;      // {0} = alert price, {1} = percent below current price
         public string OfflineRetrying;
         public string OfflineLastUpdateFormat; // {0} = minutes
         public string Retrying;
@@ -38,6 +39,15 @@ namespace BTCTicker
         public string MenuExit;
         public string DialogTitle;
         public string DialogLabel;
+        public string DialogCurrentFormat;  // {0} = current price
+        public string DialogCurrentUnknown;
+        public string DialogStepLabel;
+        public string DialogQuickSetLabel;
+        public string DialogQuickCurrent;
+        public string DialogSetAlert;
+        public string DialogDistanceAboveFormat; // {0} = percent
+        public string DialogDistanceBelowFormat; // {0} = percent
+        public string DialogDistanceAtFormat;    // {0} = 0.0
         public string DialogInvalidPrice;
         public string Cancel;
         public string AboutTitle;
@@ -54,7 +64,8 @@ namespace BTCTicker
             return new UiStrings
             {
                 Connecting = "bitFlyer - connecting...",
-                AtAlert = "AT YOUR ALERT PRICE - check bitFlyer",
+                AtAlertFormat = "bitFlyer spot - at your alert price ¥{0} ({1}%)",
+                SpotAboveFormat = "bitFlyer spot - alert ¥{0} is {1}% above",
                 SpotBelowFormat = "bitFlyer spot - alert ¥{0} is {1}% below",
                 OfflineRetrying = "Offline - retrying... (price may be stale)",
                 OfflineLastUpdateFormat = "Offline - last update {0} min ago, retrying...",
@@ -83,7 +94,16 @@ namespace BTCTicker
                 MenuOpenLog = "Open log folder",
                 MenuExit = "Exit ticker",
                 DialogTitle = "Set alert price",
-                DialogLabel = "Alert me when BTC/JPY falls to:",
+                DialogLabel = "Alert me when BTC/JPY falls to",
+                DialogCurrentFormat = "Current price: ¥{0}",
+                DialogCurrentUnknown = "Current price: —",
+                DialogStepLabel = "Step",
+                DialogQuickSetLabel = "Quick set",
+                DialogQuickCurrent = "Current",
+                DialogSetAlert = "Set alert",
+                DialogDistanceAboveFormat = "{0}% above the current price.",
+                DialogDistanceBelowFormat = "{0}% below the current price.",
+                DialogDistanceAtFormat = "At the current price ({0}%).",
                 DialogInvalidPrice = "Please enter a price in yen (numbers only, e.g. 9,200,000).",
                 Cancel = "Cancel",
                 AboutTitle = "About BTC Ticker",
@@ -101,8 +121,9 @@ namespace BTCTicker
             return new UiStrings
             {
                 Connecting = "bitFlyer - 接続中...",
-                AtAlert = "アラート価格に到達 - bitFlyerを確認",
-                SpotBelowFormat = "bitFlyer現物 - アラート ¥{0} まであと {1}%",
+                AtAlertFormat = "bitFlyer現物 - アラート価格 ¥{0} に到達（{1}%）",
+                SpotAboveFormat = "bitFlyer現物 - アラート ¥{0} は現在価格より {1}% 上",
+                SpotBelowFormat = "bitFlyer現物 - アラート ¥{0} は現在価格より {1}% 下",
                 OfflineRetrying = "オフライン - 再接続中...（価格が古い場合があります）",
                 OfflineLastUpdateFormat = "オフライン - 最終更新 {0}分前、再接続中...",
                 Retrying = "bitFlyer - 接続を再試行中...",
@@ -130,7 +151,16 @@ namespace BTCTicker
                 MenuOpenLog = "ログフォルダーを開く",
                 MenuExit = "終了",
                 DialogTitle = "アラート価格の設定",
-                DialogLabel = "BTC/JPY が次の価格まで下がったら通知：",
+                DialogLabel = "BTC/JPY が次の価格まで下がったら通知",
+                DialogCurrentFormat = "現在価格： ¥{0}",
+                DialogCurrentUnknown = "現在価格： —",
+                DialogStepLabel = "刻み",
+                DialogQuickSetLabel = "クイック設定",
+                DialogQuickCurrent = "現在価格",
+                DialogSetAlert = "アラートを設定",
+                DialogDistanceAboveFormat = "現在価格より {0}% 上です。",
+                DialogDistanceBelowFormat = "現在価格より {0}% 下です。",
+                DialogDistanceAtFormat = "現在価格と同じです（{0}%）。",
                 DialogInvalidPrice = "価格を円で入力してください（数字のみ、例：9,200,000）。",
                 Cancel = "キャンセル",
                 AboutTitle = "BTC Ticker について",

@@ -77,12 +77,44 @@ namespace BTCTicker
                                 foreach (Control c in form.Controls)
                                     c.GetPreferredSize(Size.Empty);
                             }
-                            TextBox input;
-                            using (var dlg = TickerForm.CreateAlertPriceDialog(
-                                       UiStrings.Get("en"), v => v, 9200000, out input))
+                            // Both themes, both languages: construct, show,
+                            // click +/step/quick-set, and check the input
+                            // and live distance line actually move.
+                            foreach (string theme in new[] { "dark", "light" })
+                            foreach (string lang in new[] { "en", "ja" })
                             {
-                                dlg.Show();
-                                dlg.Close();
+                                TextBox input;
+                                using (var dlg = TickerForm.CreateAlertPriceDialog(
+                                           UiStrings.Get(lang), v => v,
+                                           Palette.For(theme),
+                                           lang == "ja" ? "Yu Gothic UI" : "Segoe UI",
+                                           9030180, 7386585, out input))
+                                {
+                                    dlg.Show();
+                                    foreach (Control c in dlg.Controls)
+                                        c.GetPreferredSize(Size.Empty);
+                                    var distance = dlg.Controls["distanceLabel"] as Label;
+                                    if (distance == null || !distance.Text.Contains("22.2"))
+                                        throw new InvalidOperationException(
+                                            "distance line: " + (distance?.Text ?? "missing"));
+                                    (dlg.Controls["stepPlus"] as Button)?.PerformClick();
+                                    if (input.Text != "9,040,180")
+                                        throw new InvalidOperationException(
+                                            "step plus: " + input.Text);
+                                    (dlg.Controls["step100000"] as Button)?.PerformClick();
+                                    (dlg.Controls["stepMinus"] as Button)?.PerformClick();
+                                    if (input.Text != "8,940,180")
+                                        throw new InvalidOperationException(
+                                            "step minus: " + input.Text);
+                                    (dlg.Controls["quick1"] as Button)?.PerformClick();
+                                    if (input.Text != "6,647,926")
+                                        throw new InvalidOperationException(
+                                            "quick -10%: " + input.Text);
+                                    if (!distance.Text.Contains("10.0"))
+                                        throw new InvalidOperationException(
+                                            "distance after quick: " + distance.Text);
+                                    dlg.Close();
+                                }
                             }
                             // Same for the styled context menu (custom
                             // renderer + submenu + check + separator):
@@ -1020,18 +1052,19 @@ namespace BTCTicker
                         else if (move == MoveSound.Down) TickerSounds.PlayDown();
                     }
 
+                    // Subtext always shows the signed distance to the alert
+                    // (above/below/at), even when the alert is a target set
+                    // above the current price.
+                    subLabel.Text = AlertSubtext.Format(S, alert.AlertPrice, result);
                     if (result.AtAlert)
                     {
                         subLabel.ForeColor = pal.Alert;
-                        subLabel.Text = S.AtAlert;
                         if (result.ShouldBeep)
                             ShowBalloon(price);
                     }
                     else
                     {
                         subLabel.ForeColor = pal.Sub;
-                        subLabel.Text = string.Format(S.SpotBelowFormat,
-                            alert.AlertPrice.ToString("N0"), result.PercentAbove.ToString("0.0"));
                     }
                 }
             }
@@ -1085,7 +1118,8 @@ namespace BTCTicker
         // 2026; broken since 1.2.2, surfaced by 1.3.0's error dialog).
         // A TextBox has no such constructor measurement.
         internal static Form CreateAlertPriceDialog(UiStrings strings,
-            Func<int, int> px, long currentPrice, out TextBox input)
+            Func<int, int> px, Palette pal, string fontFamily,
+            long alertPrice, long currentPrice, out TextBox input)
         {
             var dlg = new Form();
             // No AutoScaleMode here either - see the TickerForm
@@ -1093,58 +1127,264 @@ namespace BTCTicker
             // The layout numbers are 96-DPI pixels scaled manually
             // with px(), exactly like the main window; without this
             // the dialog renders tiny at 150%/200% display scaling.
-            // No dlg.Font either: it was the only Form.Font assignment
-            // in the app, and font handling is exactly what throws on
-            // some machines - the default font is proven (v1.0).
             dlg.AutoScaleMode = AutoScaleMode.None;
             dlg.Text = strings.DialogTitle;
             dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
             dlg.StartPosition = FormStartPosition.CenterScreen;
-            dlg.ClientSize = new Size(px(290), px(120));
+            dlg.ClientSize = new Size(px(392), px(330));
             dlg.MaximizeBox = false;
             dlg.MinimizeBox = false;
             dlg.ShowInTaskbar = false;
             dlg.TopMost = true;
+            dlg.BackColor = pal.Bg;
+            dlg.ForeColor = pal.Price;
 
-            var label = new Label();
-            label.Text = strings.DialogLabel;
-            label.Location = new Point(px(16), px(14));
-            label.Size = new Size(px(260), px(20));
-            dlg.Controls.Add(label);
+            // Point-sized fonts ONLY (never GraphicsUnit.Pixel - see
+            // ApplyFonts), created by us and disposed by us when the
+            // dialog closes. Never dispose an inherited/shared font.
+            var fonts = new System.Collections.Generic.List<Font>();
+            Func<float, FontStyle, Font> makeFont = (size, style) =>
+            {
+                var f = new Font(fontFamily, size, style);
+                fonts.Add(f);
+                return f;
+            };
+            var labelFont = makeFont(11f, FontStyle.Regular);
+            var subFont2 = makeFont(9.5f, FontStyle.Regular);
+            var inputFont = makeFont(16f, FontStyle.Bold);
+            var buttonFont = makeFont(10f, FontStyle.Regular);
+            var accentFont = makeFont(10f, FontStyle.Bold);
+            dlg.FormClosed += (s, e) =>
+            {
+                foreach (var f in fonts) f.Dispose();
+            };
+            // Windows 11 rounded corners, same DWM call as the ticker.
+            dlg.Shown += (s, e) =>
+            {
+                try
+                {
+                    if (Environment.OSVersion.Version.Build >= 22000)
+                    {
+                        int pref = 2;
+                        DwmSetWindowAttribute(dlg.Handle, 33, ref pref, sizeof(int));
+                    }
+                }
+                catch { }
+            };
 
+            Color accent = Color.FromArgb(247, 147, 26); // Bitcoin orange
+            Color fieldBg = pal.Bg.GetBrightness() < 0.5f
+                ? Color.FromArgb(45, 45, 45) : Color.White;
+            Color chipBg = pal.Bg.GetBrightness() < 0.5f
+                ? Color.FromArgb(52, 52, 52) : Color.FromArgb(232, 232, 232);
+
+            Func<string, int, int, int, int, Font, Color, Label> addLabel =
+                (text, x, y, w, h, font, color) =>
+                {
+                    var l = new Label();
+                    l.Text = text;
+                    l.Font = font;
+                    l.ForeColor = color;
+                    l.BackColor = pal.Bg;
+                    l.Location = new Point(px(x), px(y));
+                    l.Size = new Size(px(w), px(h));
+                    dlg.Controls.Add(l);
+                    return l;
+                };
+            Func<string, string, int, int, int, int, Button> addButton =
+                (name, text, x, y, w, h) =>
+                {
+                    var b = new Button();
+                    b.Name = name;
+                    b.Text = text;
+                    b.Font = buttonFont;
+                    b.ForeColor = pal.Price;
+                    b.BackColor = chipBg;
+                    b.FlatStyle = FlatStyle.Flat;
+                    b.FlatAppearance.BorderColor = pal.Border;
+                    b.FlatAppearance.BorderSize = 1;
+                    b.FlatAppearance.MouseOverBackColor = pal.Border;
+                    b.FlatAppearance.MouseDownBackColor = accent;
+                    b.Location = new Point(px(x), px(y));
+                    b.Size = new Size(px(w), px(h));
+                    b.TabStop = false;
+                    dlg.Controls.Add(b);
+                    return b;
+                };
+
+            addLabel(strings.DialogLabel, 20, 16, 352, 24, labelFont, pal.Price);
+            addLabel(currentPrice > 0
+                    ? string.Format(strings.DialogCurrentFormat,
+                        currentPrice.ToString("N0", CultureInfo.InvariantCulture))
+                    : strings.DialogCurrentUnknown,
+                20, 44, 352, 20, subFont2, pal.Sub);
+
+            var minus = addButton("stepMinus", "−", 20, 74, 48, 44);
+            minus.Font = inputFont;
             input = new TextBox();
-            input.Location = new Point(px(16), px(40));
-            input.Size = new Size(px(180), px(26));
-            input.Text = Math.Min(Math.Max(currentPrice, MinAlertPrice), MaxAlertPrice)
+            input.Name = "alertInput";
+            input.Font = inputFont;
+            input.ForeColor = pal.Price;
+            input.BackColor = fieldBg;
+            input.BorderStyle = BorderStyle.FixedSingle;
+            input.TextAlign = HorizontalAlignment.Center;
+            input.Location = new Point(px(76), px(74));
+            input.Size = new Size(px(208), px(44));
+            input.Text = Math.Min(Math.Max(alertPrice, MinAlertPrice), MaxAlertPrice)
                 .ToString("N0", CultureInfo.InvariantCulture);
             dlg.Controls.Add(input);
+            addLabel("¥", 288, 84, 24, 24, labelFont, pal.Sub);
+            var plus = addButton("stepPlus", "+", 324, 74, 48, 44);
+            plus.Font = inputFont;
 
-            var yen = new Label();
-            yen.Text = "\u00a5";
-            yen.Location = new Point(px(202), px(43));
-            yen.Size = new Size(px(30), px(20));
-            dlg.Controls.Add(yen);
+            var distance = addLabel("", 20, 126, 352, 22, accentFont, pal.Up);
+            distance.Name = "distanceLabel";
+            distance.TextAlign = ContentAlignment.MiddleCenter;
 
-            var ok = new Button();
-            ok.Text = "OK";
-            ok.Location = new Point(px(104), px(80));
-            ok.Size = new Size(px(80), px(28));
-            dlg.Controls.Add(ok);
+            addLabel(strings.DialogStepLabel, 20, 158, 80, 20, subFont2, pal.Sub);
+            long step = 10000;
+            var stepButtons = new System.Collections.Generic.List<Button>();
+            long[] steps = { 1000, 10000, 100000 };
+            for (int i = 0; i < steps.Length; i++)
+            {
+                long stepValue = steps[i];
+                var b = addButton("step" + stepValue,
+                    "¥" + stepValue.ToString("N0", CultureInfo.InvariantCulture),
+                    104 + i * 92, 154, 84, 30);
+                stepButtons.Add(b);
+                b.Click += (s, e) =>
+                {
+                    step = stepValue;
+                    foreach (var other in stepButtons)
+                    {
+                        bool selected = other == b;
+                        other.BackColor = selected ? accent : chipBg;
+                        other.ForeColor = selected ? Color.Black : pal.Price;
+                        other.Font = selected ? accentFont : buttonFont;
+                    }
+                };
+            }
+            // Default step ¥10,000 highlighted.
+            stepButtons[1].BackColor = accent;
+            stepButtons[1].ForeColor = Color.Black;
+            stepButtons[1].Font = accentFont;
 
-            var cancel = new Button();
-            cancel.Text = strings.Cancel;
-            cancel.DialogResult = DialogResult.Cancel;
-            cancel.Location = new Point(px(192), px(80));
-            cancel.Size = new Size(px(80), px(28));
-            dlg.Controls.Add(cancel);
-
-            dlg.AcceptButton = ok;
-            dlg.CancelButton = cancel;
-
-            // Validate on OK instead of trusting a spinner control:
-            // accept digits with optional commas / yen sign / spaces,
-            // keep the dialog open with a gentle message if invalid.
+            addLabel(strings.DialogQuickSetLabel, 20, 198, 80, 20, subFont2, pal.Sub);
             var box = input;
+            Action<long> setValue = v =>
+            {
+                box.Text = Math.Min(Math.Max(v, MinAlertPrice), MaxAlertPrice)
+                    .ToString("N0", CultureInfo.InvariantCulture);
+                box.SelectionStart = box.Text.Length;
+            };
+            double[] quickPercents = { 5, 10, 20, 0 };
+            string[] quickLabels = { "−5%", "−10%", "−20%", strings.DialogQuickCurrent };
+            for (int i = 0; i < quickPercents.Length; i++)
+            {
+                double pct = quickPercents[i];
+                var b = addButton("quick" + i, quickLabels[i],
+                    104 + i * 70, 194, 64, 30);
+                b.Enabled = currentPrice > 0;
+                b.Click += (s, e) =>
+                {
+                    if (currentPrice > 0)
+                        setValue(AlertDistance.QuickSetPrice(currentPrice, pct));
+                };
+            }
+
+            // Live distance line, same signed percent as the subtext.
+            Action updateDistance = () =>
+            {
+                long value;
+                if (currentPrice > 0 && TryParseAlertPrice(box.Text, out value))
+                {
+                    distance.Text = AlertSubtext.FormatDistance(strings, value, currentPrice);
+                    distance.ForeColor = pal.Up;
+                }
+                else if (currentPrice > 0)
+                {
+                    distance.Text = strings.DialogInvalidPrice;
+                    distance.ForeColor = pal.Down;
+                }
+                else
+                {
+                    distance.Text = "";
+                }
+            };
+            box.TextChanged += (s, e) => updateDistance();
+            updateDistance();
+
+            // +/− stepping: click, hold to repeat, arrow keys, mouse wheel.
+            Action<long> adjust = delta =>
+            {
+                long value;
+                if (!TryParseAlertPrice(box.Text, out value))
+                    value = Math.Min(Math.Max(alertPrice, MinAlertPrice), MaxAlertPrice);
+                setValue(AlertDistance.Adjust(value, delta, MinAlertPrice, MaxAlertPrice));
+            };
+            foreach (var pair in new[]
+                     {
+                         new System.Collections.Generic.KeyValuePair<Button, long>(minus, -1),
+                         new System.Collections.Generic.KeyValuePair<Button, long>(plus, 1),
+                     })
+            {
+                var button = pair.Key;
+                long sign = pair.Value;
+                var repeat = new System.Windows.Forms.Timer();
+                repeat.Interval = 450;
+                repeat.Tick += (s, e) =>
+                {
+                    repeat.Interval = 60; // first tick is the hold delay
+                    adjust(sign * step);
+                };
+                DateTime lastMouseDown = DateTime.MinValue;
+                button.MouseDown += (s, e) =>
+                {
+                    lastMouseDown = DateTime.Now;
+                    adjust(sign * step);
+                    repeat.Interval = 450;
+                    repeat.Start();
+                };
+                // Keyboard / programmatic clicks (no MouseDown first) step
+                // too; a real mouse click already stepped on MouseDown.
+                button.Click += (s, e) =>
+                {
+                    if ((DateTime.Now - lastMouseDown).TotalMilliseconds > 700)
+                        adjust(sign * step);
+                };
+                button.MouseUp += (s, e) => repeat.Stop();
+                button.MouseLeave += (s, e) => repeat.Stop();
+                dlg.FormClosed += (s, e) => repeat.Dispose();
+            }
+            box.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Up) { adjust(step); e.Handled = true; e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Down) { adjust(-step); e.Handled = true; e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.PageUp) { adjust(step * 10); e.Handled = true; e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.PageDown) { adjust(-step * 10); e.Handled = true; e.SuppressKeyPress = true; }
+            };
+            MouseEventHandler wheel = (s, e) =>
+            {
+                if (e.Delta != 0) adjust((e.Delta > 0 ? 1 : -1) * step);
+            };
+            box.MouseWheel += wheel;
+            dlg.MouseWheel += wheel;
+
+            var cancel = addButton("cancelButton", strings.Cancel, 180, 274, 92, 36);
+            cancel.DialogResult = DialogResult.Cancel;
+            cancel.TabStop = true;
+            var ok = addButton("setAlertButton", strings.DialogSetAlert, 280, 274, 92, 36);
+            ok.BackColor = accent;
+            ok.ForeColor = Color.Black;
+            ok.Font = accentFont;
+            ok.TabStop = true;
+
+            dlg.AcceptButton = ok;   // Enter = Set alert
+            dlg.CancelButton = cancel; // Esc = Cancel
+
+            // Validate on Set instead of trusting the input: accept digits
+            // with optional commas / yen sign / spaces / full-width forms,
+            // keep the dialog open with a gentle message if invalid.
             ok.Click += (s, e) =>
             {
                 long value;
@@ -1182,7 +1422,8 @@ namespace BTCTicker
             {
                 if (!Visible) Show();
                 TextBox input;
-                using (var dlg = CreateAlertPriceDialog(S, Px, alert.AlertPrice, out input))
+                using (var dlg = CreateAlertPriceDialog(S, Px, pal, FontFamily,
+                           alert.AlertPrice, lastPrice, out input))
                 {
                     // The owner is a ShowWithoutActivation tool window and
                     // this is often invoked from the tray menu, so the

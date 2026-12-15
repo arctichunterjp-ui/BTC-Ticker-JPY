@@ -468,17 +468,18 @@ namespace BTCTicker.LinuxApp
                     if (tray != null) tray.ToolTipText = priceText;
 
                     var result = alert.Evaluate(price);
+                    // Subtext always shows the signed distance to the alert
+                    // (above/below/at), even when the alert is a target set
+                    // above the current price.
+                    subLabel.Text = AlertSubtext.Format(S, alert.AlertPrice, result);
                     if (result.AtAlert)
                     {
                         subLabel.Foreground = new SolidColorBrush(pal.Alert);
-                        subLabel.Text = S.AtAlert;
                         if (result.ShouldBeep) PlayAlert();
                     }
                     else
                     {
                         subLabel.Foreground = new SolidColorBrush(pal.Sub);
-                        subLabel.Text = string.Format(S.SpotBelowFormat,
-                            alert.AlertPrice.ToString("N0"), result.PercentAbove.ToString("0.0"));
                     }
                 }
             }
@@ -554,7 +555,7 @@ namespace BTCTicker.LinuxApp
         async Task ShowAlertPriceDialog()
         {
             if (!IsVisible) Show();
-            var dlg = new AlertPriceDialog(S, FontFamilyName, alert.AlertPrice);
+            var dlg = new AlertPriceDialog(S, FontFamilyName, pal, alert.AlertPrice, lastPrice);
             var result = await dlg.ShowDialog<long?>(this);
             if (result.HasValue)
             {
@@ -591,57 +592,269 @@ namespace BTCTicker.LinuxApp
     {
         readonly TextBox input = new TextBox();
 
-        public AlertPriceDialog(BTCTicker.UiStrings S, string fontFamily, long current)
+        public AlertPriceDialog(BTCTicker.UiStrings S, string fontFamily, Palette pal,
+            long alertPrice, long currentPrice)
         {
             Title = S.DialogTitle;
-            Width = 320; Height = 210;
+            Width = 392; Height = 330;
             CanResize = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily(fontFamily);
+            Background = new SolidColorBrush(pal.Bg);
 
-            var label = new TextBlock { Text = S.DialogLabel, Margin = new Thickness(16, 14, 16, 0) };
-            input.Text = current.ToString(CultureInfo.InvariantCulture);
-            input.Margin = new Thickness(16, 8, 16, 0);
+            var accent = Color.Parse("#F7931A"); // Bitcoin orange
+            bool dark = pal.Bg.R < 128;
+            var chipBg = new SolidColorBrush(Color.Parse(dark ? "#343434" : "#E8E8E8"));
+            var fieldBg = new SolidColorBrush(Color.Parse(dark ? "#2D2D2D" : "#FFFFFF"));
 
-            var ok = new Button { Content = "OK", Width = 84 };
-            var cancel = new Button { Content = S.Cancel, Width = 84 };
-            // Invalid input keeps the dialog open with a message (it used to
-            // close silently, exactly like Cancel). The shared parser also
-            // accepts full-width digits typed with a Japanese IME.
-            var error = new TextBlock
+            TextBlock Label(string text, double size, Color color, FontWeight weight = FontWeight.Normal)
             {
-                Text = S.DialogInvalidPrice,
-                Foreground = Brushes.IndianRed,
-                IsVisible = false,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(16, 6, 16, 0),
+                return new TextBlock
+                {
+                    Text = text, FontSize = size, FontWeight = weight,
+                    Foreground = new SolidColorBrush(color),
+                    Margin = new Thickness(20, 0, 20, 0),
+                };
+            }
+            Button Chip(string text, double width, double height = 30)
+            {
+                return new Button
+                {
+                    Content = text, Width = width, Height = height,
+                    Background = chipBg,
+                    Foreground = new SolidColorBrush(pal.Price),
+                    BorderBrush = new SolidColorBrush(pal.Border),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(6),
+                    HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                    VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                    Focusable = false,
+                };
+            }
+
+            var stack = new StackPanel { Spacing = 0 };
+            var title = Label(S.DialogLabel, 15, pal.Price);
+            title.Margin = new Thickness(20, 16, 20, 0);
+            stack.Children.Add(title);
+            var current = Label(currentPrice > 0
+                    ? string.Format(S.DialogCurrentFormat,
+                        currentPrice.ToString("N0", CultureInfo.InvariantCulture))
+                    : S.DialogCurrentUnknown,
+                13, pal.Sub);
+            current.Margin = new Thickness(20, 4, 20, 0);
+            stack.Children.Add(current);
+
+            input.Text = Math.Min(Math.Max(alertPrice, 1), 1000000000)
+                .ToString("N0", CultureInfo.InvariantCulture);
+            input.FontSize = 22;
+            input.FontWeight = FontWeight.Bold;
+            input.TextAlignment = Avalonia.Media.TextAlignment.Center;
+            input.Background = fieldBg;
+            input.Foreground = new SolidColorBrush(pal.Price);
+            input.BorderBrush = new SolidColorBrush(pal.Border);
+            input.CornerRadius = new CornerRadius(6);
+            input.Width = 208; input.Height = 44;
+            input.VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center;
+
+            var minus = Chip("−", 48, 44); minus.FontSize = 22;
+            var plus = Chip("+", 48, 44); plus.FontSize = 22;
+            var yen = Label("¥", 15, pal.Sub);
+            yen.Margin = new Thickness(4, 12, 4, 0);
+            var row = new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Margin = new Thickness(20, 14, 20, 0), Spacing = 8,
             };
+            row.Children.Add(minus);
+            row.Children.Add(input);
+            row.Children.Add(yen);
+            row.Children.Add(plus);
+            stack.Children.Add(row);
+
+            var distance = Label("", 14, pal.Up, FontWeight.Bold);
+            distance.TextAlignment = Avalonia.Media.TextAlignment.Center;
+            distance.Margin = new Thickness(20, 8, 20, 0);
+            stack.Children.Add(distance);
+
+            long step = 10000;
+            void SetValue(long v)
+            {
+                input.Text = Math.Min(Math.Max(v, 1), 1000000000)
+                    .ToString("N0", CultureInfo.InvariantCulture);
+            }
+            void Adjust(long delta)
+            {
+                long v;
+                if (!BTCTicker.PriceParser.TryParse(input.Text, 1, 1000000000, out v))
+                    v = Math.Min(Math.Max(alertPrice, 1), 1000000000);
+                SetValue(BTCTicker.AlertDistance.Adjust(v, delta, 1, 1000000000));
+            }
+            void UpdateDistance()
+            {
+                long v;
+                if (currentPrice > 0 &&
+                    BTCTicker.PriceParser.TryParse(input.Text, 1, 1000000000, out v))
+                {
+                    distance.Text = BTCTicker.AlertSubtext.FormatDistance(S, v, currentPrice);
+                    distance.Foreground = new SolidColorBrush(pal.Up);
+                }
+                else if (currentPrice > 0)
+                {
+                    distance.Text = S.DialogInvalidPrice;
+                    distance.Foreground = new SolidColorBrush(pal.Down);
+                }
+                else distance.Text = "";
+            }
+            input.TextChanged += (s, e) => UpdateDistance();
+            UpdateDistance();
+
+            // Step selector + quick set, same layout as Windows.
+            var stepRow = new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Margin = new Thickness(20, 14, 20, 0), Spacing = 8,
+            };
+            var stepLabel = Label(S.DialogStepLabel, 13, pal.Sub);
+            stepLabel.Margin = new Thickness(0, 6, 8, 0);
+            stepLabel.Width = 76;
+            stepRow.Children.Add(stepLabel);
+            var stepButtons = new System.Collections.Generic.List<Button>();
+            foreach (long stepValue in new long[] { 1000, 10000, 100000 })
+            {
+                long captured = stepValue;
+                var b = Chip("¥" + stepValue.ToString("N0", CultureInfo.InvariantCulture), 84);
+                stepButtons.Add(b);
+                b.Click += (s, e) =>
+                {
+                    step = captured;
+                    foreach (var other in stepButtons)
+                    {
+                        bool selected = other == b;
+                        other.Background = selected
+                            ? new SolidColorBrush(accent) : chipBg;
+                        other.Foreground = new SolidColorBrush(
+                            selected ? Colors.Black : pal.Price);
+                        other.FontWeight = selected ? FontWeight.Bold : FontWeight.Normal;
+                    }
+                };
+                stepRow.Children.Add(b);
+            }
+            stepButtons[1].Background = new SolidColorBrush(accent);
+            stepButtons[1].Foreground = new SolidColorBrush(Colors.Black);
+            stepButtons[1].FontWeight = FontWeight.Bold;
+            stack.Children.Add(stepRow);
+
+            var quickRow = new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Margin = new Thickness(20, 10, 20, 0), Spacing = 6,
+            };
+            var quickLabel = Label(S.DialogQuickSetLabel, 13, pal.Sub);
+            quickLabel.Margin = new Thickness(0, 6, 8, 0);
+            quickLabel.Width = 76;
+            quickRow.Children.Add(quickLabel);
+            double[] quickPercents = { 5, 10, 20, 0 };
+            string[] quickLabels = { "−5%", "−10%", "−20%", S.DialogQuickCurrent };
+            for (int i = 0; i < quickPercents.Length; i++)
+            {
+                double pct = quickPercents[i];
+                var b = Chip(quickLabels[i], 64);
+                b.IsEnabled = currentPrice > 0;
+                b.Click += (s, e) =>
+                {
+                    if (currentPrice > 0)
+                        SetValue(BTCTicker.AlertDistance.QuickSetPrice(currentPrice, pct));
+                };
+                quickRow.Children.Add(b);
+            }
+            stack.Children.Add(quickRow);
+
+            // +/−: click, hold to repeat, arrow keys, mouse wheel.
+            foreach (var pair in new[]
+                     {
+                         new System.Collections.Generic.KeyValuePair<Button, long>(minus, -1),
+                         new System.Collections.Generic.KeyValuePair<Button, long>(plus, 1),
+                     })
+            {
+                var button = pair.Key;
+                long sign = pair.Value;
+                var repeat = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+                repeat.Tick += (s, e) =>
+                {
+                    repeat.Interval = TimeSpan.FromMilliseconds(60);
+                    Adjust(sign * step);
+                };
+                DateTime lastPress = DateTime.MinValue;
+                button.PointerPressed += (s, e) =>
+                {
+                    lastPress = DateTime.Now;
+                    Adjust(sign * step);
+                    repeat.Interval = TimeSpan.FromMilliseconds(450);
+                    repeat.Start();
+                };
+                button.PointerReleased += (s, e) => repeat.Stop();
+                button.PointerExited += (s, e) => repeat.Stop();
+                button.Click += (s, e) =>
+                {
+                    if ((DateTime.Now - lastPress).TotalMilliseconds > 700)
+                        Adjust(sign * step);
+                };
+                Closed += (s, e) => repeat.Stop();
+            }
+            input.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Up) { Adjust(step); e.Handled = true; }
+                else if (e.Key == Key.Down) { Adjust(-step); e.Handled = true; }
+                else if (e.Key == Key.PageUp) { Adjust(step * 10); e.Handled = true; }
+                else if (e.Key == Key.PageDown) { Adjust(-step * 10); e.Handled = true; }
+            };
+            input.PointerWheelChanged += (s, e) =>
+            {
+                if (e.Delta.Y != 0) Adjust((e.Delta.Y > 0 ? 1 : -1) * step);
+                e.Handled = true;
+            };
+
+            var cancel = Chip(S.Cancel, 92, 36);
+            cancel.Focusable = true;
+            var ok = Chip(S.DialogSetAlert, 92, 36);
+            ok.Background = new SolidColorBrush(accent);
+            ok.Foreground = new SolidColorBrush(Colors.Black);
+            ok.FontWeight = FontWeight.Bold;
+            ok.Focusable = true;
+            // Invalid input keeps the dialog open with a message. The shared
+            // parser also accepts full-width digits from a Japanese IME.
             ok.Click += (s, e) =>
             {
                 long v;
                 if (BTCTicker.PriceParser.TryParse(input.Text, 1, 1000000000, out v))
                     Close(v);
                 else
-                    error.IsVisible = true;
+                {
+                    distance.Text = S.DialogInvalidPrice;
+                    distance.Foreground = new SolidColorBrush(pal.Down);
+                    input.Focus();
+                    input.SelectAll();
+                }
             };
             cancel.Click += (s, e) => Close(null);
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter) { ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; }
+                else if (e.Key == Key.Escape) { Close(null); e.Handled = true; }
+            };
 
             var buttons = new StackPanel
             {
                 Orientation = Avalonia.Layout.Orientation.Horizontal,
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-                Margin = new Thickness(16, 12, 16, 0),
-                Spacing = 8,
+                Margin = new Thickness(20, 18, 20, 0), Spacing = 8,
             };
-            buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
-
-            var stack = new StackPanel();
-            stack.Children.Add(label);
-            stack.Children.Add(input);
-            stack.Children.Add(error);
+            buttons.Children.Add(ok);
             stack.Children.Add(buttons);
             Content = stack;
+
+            Opened += (s, e) => { input.Focus(); input.SelectAll(); };
         }
     }
 

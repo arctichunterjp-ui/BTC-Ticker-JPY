@@ -32,11 +32,45 @@ namespace BTCTicker.Tests
         public void FormatStrings_HaveTheirPlaceholders(string lang)
         {
             var s = UiStrings.Get(lang);
+            Assert.Contains("{0}", s.SpotAboveFormat);
+            Assert.Contains("{1}", s.SpotAboveFormat);
             Assert.Contains("{0}", s.SpotBelowFormat);
             Assert.Contains("{1}", s.SpotBelowFormat);
+            Assert.Contains("{0}", s.AtAlertFormat);
+            Assert.Contains("{1}", s.AtAlertFormat);
+            Assert.Contains("{0}", s.DialogCurrentFormat);
+            Assert.Contains("{0}", s.DialogDistanceAboveFormat);
+            Assert.Contains("{0}", s.DialogDistanceBelowFormat);
+            Assert.Contains("{0}", s.DialogDistanceAtFormat);
             Assert.Contains("{0}", s.OfflineLastUpdateFormat);
             Assert.Contains("{0}", s.AboutBodyFormat);
             Assert.Contains("{0}", s.BalloonTextFormat);
+        }
+
+        [Fact]
+        public void AlertSubtext_ShowsSignedDistance()
+        {
+            var en = UiStrings.Get("en");
+            // Alert above current price (a target): percent above, not "at alert".
+            var above = new AlertState(9030180).Evaluate(7386585);
+            Assert.Equal("bitFlyer spot - alert ¥9,030,180 is 22.2% above",
+                AlertSubtext.Format(en, 9030180, above));
+            // Alert below current price.
+            var below = new AlertState(9200000).Evaluate(10000000);
+            Assert.Equal("bitFlyer spot - alert ¥9,200,000 is 8.0% below",
+                AlertSubtext.Format(en, 9200000, below));
+            // Exactly at the alert.
+            var at = new AlertState(9200000).Evaluate(9200000);
+            Assert.Equal("bitFlyer spot - at your alert price ¥9,200,000 (0.0%)",
+                AlertSubtext.Format(en, 9200000, at));
+            // Japanese equivalents carry the same numbers and direction.
+            var ja = UiStrings.Get("ja");
+            Assert.Equal("bitFlyer現物 - アラート ¥9,030,180 は現在価格より 22.2% 上",
+                AlertSubtext.Format(ja, 9030180, above));
+            Assert.Equal("bitFlyer現物 - アラート ¥9,200,000 は現在価格より 8.0% 下",
+                AlertSubtext.Format(ja, 9200000, below));
+            Assert.Equal("bitFlyer現物 - アラート価格 ¥9,200,000 に到達（0.0%）",
+                AlertSubtext.Format(ja, 9200000, at));
         }
 
         [Fact]
