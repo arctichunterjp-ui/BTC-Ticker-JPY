@@ -185,7 +185,9 @@ namespace BTCTicker
                 if (c.Close < zones.Upper * (1 - FallbackMargin))
                     inEpisode = false;
                 if (c.Low < zones.LowerPool) swept = true;
-                else if (swept && c.Close > zones.Defense) reclaimed = true;
+                // A candle can sweep the lower pool and still close back
+                // above the defense - that close is the reclaim.
+                if (swept && c.Close > zones.Defense) reclaimed = true;
             }
             r.Attempts = attempts;
             long lastClose = closed[closed.Count - 1].Close;
