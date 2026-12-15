@@ -109,6 +109,10 @@ namespace BTCTicker.LinuxApp
         readonly Border root = new Border();
         readonly TextBlock priceLabel = new TextBlock();
         readonly TextBlock subLabel = new TextBlock();
+        readonly TextBlock signalLabel = new TextBlock(); // signal badge (core Signal.cs)
+        readonly BTCTicker.CandleStore candles = BTCTicker.CandleStore.Load(SettingsDir);
+        BTCTicker.SignalResult lastSignal;
+        string lastSignalMenuKey = "";
         readonly DispatcherTimer timer = new DispatcherTimer();
         TrayIcon tray;
 
@@ -152,10 +156,12 @@ namespace BTCTicker.LinuxApp
             priceLabel.TextTrimming = TextTrimming.CharacterEllipsis;
             subLabel.Text = S.Connecting;
             subLabel.TextTrimming = TextTrimming.CharacterEllipsis;
+            signalLabel.TextTrimming = TextTrimming.CharacterEllipsis;
 
             var stack = new StackPanel();
             stack.Children.Add(priceLabel);
             stack.Children.Add(subLabel);
+            stack.Children.Add(signalLabel);
             root.Child = stack;
             root.CornerRadius = new CornerRadius(14);
             root.BorderThickness = new Thickness(1);
@@ -170,6 +176,7 @@ namespace BTCTicker.LinuxApp
             root.PointerReleased += (s, e) => SavePosition();
             priceLabel.PointerPressed += OnPointerPressed;
             subLabel.PointerPressed += OnPointerPressed;
+            signalLabel.PointerPressed += OnPointerPressed;
 
             Opened += async (s, e) =>
             {
@@ -182,6 +189,7 @@ namespace BTCTicker.LinuxApp
             {
                 timer.Stop();
                 if (tray != null) tray.IsVisible = false;
+                try { candles.Save(SettingsDir, true); } catch { }
                 SavePosition();
             };
 
@@ -249,30 +257,38 @@ namespace BTCTicker.LinuxApp
             root.BorderBrush = new SolidColorBrush(pal.Border);
             priceLabel.Foreground = new SolidColorBrush(pal.Price);
             subLabel.Foreground = new SolidColorBrush(pal.Sub);
+            signalLabel.Foreground = new SolidColorBrush(pal.Sub);
             var ff = new FontFamily(FontFamilyName);
             priceLabel.FontFamily = ff;
             subLabel.FontFamily = ff;
+            signalLabel.FontFamily = ff;
             priceLabel.FontSize = Large ? 32 : 23;
             subLabel.FontSize = Large ? 15 : 12;
+            signalLabel.FontSize = Large ? 15 : 12;
         }
 
         void ApplyLayout()
         {
+            signalLabel.IsVisible = ui.Signal;
             if (Large)
             {
-                Width = 452; Height = 102;
+                Width = 452; Height = ui.Signal ? 128 : 102;
                 priceLabel.Margin = new Thickness(14, 8, 14, 0);
                 priceLabel.Width = 424;
                 subLabel.Margin = new Thickness(16, 4, 14, 0);
                 subLabel.Width = 420;
+                signalLabel.Margin = new Thickness(16, 2, 14, 0);
+                signalLabel.Width = 420;
             }
             else
             {
-                Width = 330; Height = 74;
+                Width = 330; Height = ui.Signal ? 94 : 74;
                 priceLabel.Margin = new Thickness(12, 6, 12, 0);
                 priceLabel.Width = 306;
                 subLabel.Margin = new Thickness(14, 3, 12, 0);
                 subLabel.Width = 302;
+                signalLabel.Margin = new Thickness(14, 1, 12, 0);
+                signalLabel.Width = 302;
             }
         }
 
@@ -368,6 +384,12 @@ namespace BTCTicker.LinuxApp
             var topMost = Check(S.MenuAlwaysOnTop, ui.TopMost, () => ChangeUi(() => ui.TopMost = !ui.TopMost));
 
             menu.Items.Add(Sub(S.MenuDisplay, language, theme, size, opacity, topMost));
+            var sigInfo = new MenuItem { Header = BTCTicker.SignalText.Badge(S, lastSignal) + " - " + BTCTicker.SignalText.Reason(S, lastSignal), IsEnabled = false };
+            var sigZones = new MenuItem { Header = BTCTicker.SignalText.ZonesLine(S, lastSignal), IsEnabled = false };
+            var sigDisclaimer = new MenuItem { Header = S.SignalDisclaimer, IsEnabled = false };
+            menu.Items.Add(Sub(S.MenuSignal + ": " + BTCTicker.SignalText.Badge(S, lastSignal),
+                sigInfo, sigZones, sigDisclaimer,
+                Check(S.MenuSignalShow, ui.Signal, () => ChangeUi(() => ui.Signal = !ui.Signal))));
             menu.Items.Add(Plain(S.MenuShowHide, () => ToggleVisible()));
             menu.Items.Add(Plain(S.MenuResetPosition, () => { Position = DefaultPosition(); SavePosition(); }));
             menu.Items.Add(Plain(S.MenuAbout, () => ShowAbout()));
@@ -378,6 +400,7 @@ namespace BTCTicker.LinuxApp
             root.ContextMenu = menu;
             priceLabel.ContextMenu = menu;
             subLabel.ContextMenu = menu;
+            signalLabel.ContextMenu = menu;
         }
 
         PixelPoint DefaultPosition()
@@ -481,6 +504,29 @@ namespace BTCTicker.LinuxApp
                     {
                         subLabel.Foreground = new SolidColorBrush(pal.Sub);
                     }
+
+                    // Signal (core Signal.cs), guarded like Windows.
+                    try
+                    {
+                        bool newHour = candles.AddPrice(DateTime.UtcNow, price);
+                        candles.Save(SettingsDir, newHour);
+                        lastSignal = BTCTicker.SignalEngine.Evaluate(
+                            candles.ClosedCandles(DateTime.UtcNow), price,
+                            alert.AlertPrice, ui.ManualSignalZones);
+                        signalLabel.Text = BTCTicker.SignalText.Badge(S, lastSignal) +
+                            " - " + BTCTicker.SignalText.Reason(S, lastSignal);
+                        signalLabel.Foreground = new SolidColorBrush(
+                            lastSignal.Kind == BTCTicker.SignalKind.Buy ? pal.Up :
+                            lastSignal.Kind == BTCTicker.SignalKind.SellHoldCash ? pal.Down : pal.Sub);
+                        string key = lastSignal.Kind + "|" + lastSignal.Reason + "|" +
+                            lastSignal.Attempts + "|" + ui.ResolvedLanguage;
+                        if (key != lastSignalMenuKey)
+                        {
+                            lastSignalMenuKey = key;
+                            if (uiReady) RebuildMenu();
+                        }
+                    }
+                    catch (Exception ex) { BTCTicker.Log.Error("Signal", ex); }
                 }
             }
             catch (Exception ex)

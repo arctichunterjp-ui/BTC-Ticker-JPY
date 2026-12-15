@@ -53,6 +53,21 @@ namespace BTCTicker
         public string AboutTitle;
         public string AboutBodyFormat;      // {0} = version
         public string BalloonTextFormat;    // {0} = price reached
+        public string MenuSignal;
+        public string MenuSignalShow;
+        public string SignalBuy;
+        public string SignalSellHoldCash;
+        public string SignalHold;
+        public string SignalReasonBreakoutFormat;   // {0} = attempts
+        public string SignalReasonExhaustionFormat; // {0} = attempts
+        public string SignalReasonAccepted;
+        public string SignalReasonBuyRange;
+        public string SignalReasonBuyReclaim;
+        public string SignalReasonInsideFormat;     // {0} = attempts
+        public string SignalReasonGatheringFormat;  // {0} = closed candles so far
+        public string SignalZonesFormat; // {0} upper {1} shelf {2} defense {3} lower {4} attempts
+        public string SignalZonesAutoPending;
+        public string SignalDisclaimer;
 
         public static UiStrings Get(string lang)
         {
@@ -113,6 +128,21 @@ namespace BTCTicker
                     "No account, no tracking.\n\n" +
                     "Open the privacy policy?",
                 BalloonTextFormat = "BTC reached your alert price: ¥{0}",
+                MenuSignal = "Signal",
+                MenuSignalShow = "Show signal",
+                SignalBuy = "BUY",
+                SignalSellHoldCash = "SELL / HOLD CASH",
+                SignalHold = "HOLD",
+                SignalReasonBreakoutFormat = "Upper zone attempted {0}x, never closed above - bottom breakout, hold cash to increase coins",
+                SignalReasonExhaustionFormat = "Upper zone attempted {0}x, never closed above - watch the lower pool",
+                SignalReasonAccepted = "Closed above the shelf - upside accepted, downside bias off",
+                SignalReasonBuyRange = "Price reached your rebuy level",
+                SignalReasonBuyReclaim = "Lower pool swept, then closed back above the defense",
+                SignalReasonInsideFormat = "Inside the zone (upper attempts: {0})",
+                SignalReasonGatheringFormat = "Gathering hourly candles ({0} closed so far)",
+                SignalZonesFormat = "Upper ¥{0} / shelf ¥{1} / defense ¥{2} / lower ¥{3} - attempts {4}",
+                SignalZonesAutoPending = "Zones: auto, waiting for hourly candles",
+                SignalDisclaimer = "Price-only signal, not financial advice - you decide",
             };
         }
 
@@ -170,6 +200,21 @@ namespace BTCTicker
                     "アカウント不要、追跡なし。\n\n" +
                     "プライバシーポリシーを開きますか？",
                 BalloonTextFormat = "アラート価格に到達しました： ¥{0}",
+                MenuSignal = "シグナル",
+                MenuSignalShow = "シグナルを表示",
+                SignalBuy = "買い",
+                SignalSellHoldCash = "売り / 現金で待つ",
+                SignalHold = "様子見",
+                SignalReasonBreakoutFormat = "上値ゾーンに{0}回挑戦も終値で超えられず - 下抜け、コインを増やすため現金で待つ",
+                SignalReasonExhaustionFormat = "上値ゾーンに{0}回挑戦も終値で超えられず - 下のプールに注意",
+                SignalReasonAccepted = "棚の上で終値 - 上方向を受け入れ、下げバイアス解除",
+                SignalReasonBuyRange = "買い戻し水準に到達",
+                SignalReasonBuyReclaim = "下のプールを掃引後、防衛ラインの上で終値",
+                SignalReasonInsideFormat = "ゾーン内（上値挑戦： {0}回）",
+                SignalReasonGatheringFormat = "時間足を収集中（確定 {0}本）",
+                SignalZonesFormat = "上値 ¥{0} / 棚 ¥{1} / 防衛 ¥{2} / 下値 ¥{3} - 挑戦 {4}回",
+                SignalZonesAutoPending = "ゾーン： 自動、時間足を待機中",
+                SignalDisclaimer = "価格のみのシグナル、投資助言ではありません - 判断はご自身で",
             };
         }
     }

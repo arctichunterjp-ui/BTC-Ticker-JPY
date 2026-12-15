@@ -31,6 +31,29 @@ namespace BTCTicker
         public bool SoundMove = false;
         /// <summary>Chime when the price reaches the alert (target) price. On by default.</summary>
         public bool SoundTarget = true;
+        /// <summary>Show the BUY / SELL-HOLD-CASH / HOLD signal badge. On by default.</summary>
+        public bool Signal = true;
+        /// <summary>Manual signal zones named in advance (yen, 0 = auto).
+        /// All four must be set and ordered lower &lt; defense &lt; upper &lt; shelf
+        /// for manual zones to apply; otherwise zones are derived automatically.</summary>
+        public long SignalUpper = 0;
+        public long SignalShelf = 0;
+        public long SignalDefense = 0;
+        public long SignalLower = 0;
+
+        /// <summary>Manual zones if all four are set and valid, else null (auto).</summary>
+        public SignalZones? ManualSignalZones
+        {
+            get
+            {
+                var z = new SignalZones
+                {
+                    Upper = SignalUpper, Shelf = SignalShelf,
+                    Defense = SignalDefense, LowerPool = SignalLower, Manual = true,
+                };
+                return z.IsValid ? (SignalZones?)z : null;
+            }
+        }
 
         /// <summary>Resolve a language setting to "en" or "ja" ("auto" follows Windows).</summary>
         public static string ResolveLanguage(string language)
@@ -69,6 +92,12 @@ namespace BTCTicker
                 if (map.TryGetValue("mascot", out v) && bool.TryParse(v, out tm)) s.Mascot = tm;
                 if (map.TryGetValue("soundmove", out v) && bool.TryParse(v, out tm)) s.SoundMove = tm;
                 if (map.TryGetValue("soundtarget", out v) && bool.TryParse(v, out tm)) s.SoundTarget = tm;
+                if (map.TryGetValue("signal", out v) && bool.TryParse(v, out tm)) s.Signal = tm;
+                long zv;
+                if (map.TryGetValue("signalupper", out v) && long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out zv) && zv >= 0) s.SignalUpper = zv;
+                if (map.TryGetValue("signalshelf", out v) && long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out zv) && zv >= 0) s.SignalShelf = zv;
+                if (map.TryGetValue("signaldefense", out v) && long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out zv) && zv >= 0) s.SignalDefense = zv;
+                if (map.TryGetValue("signallower", out v) && long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out zv) && zv >= 0) s.SignalLower = zv;
             }
             catch { }
             return s;
@@ -89,6 +118,11 @@ namespace BTCTicker
                     "mascot=" + (Mascot ? "true" : "false"),
                     "soundmove=" + (SoundMove ? "true" : "false"),
                     "soundtarget=" + (SoundTarget ? "true" : "false"),
+                    "signal=" + (Signal ? "true" : "false"),
+                    "signalupper=" + SignalUpper.ToString(CultureInfo.InvariantCulture),
+                    "signalshelf=" + SignalShelf.ToString(CultureInfo.InvariantCulture),
+                    "signaldefense=" + SignalDefense.ToString(CultureInfo.InvariantCulture),
+                    "signallower=" + SignalLower.ToString(CultureInfo.InvariantCulture),
                 });
             }
             catch { }

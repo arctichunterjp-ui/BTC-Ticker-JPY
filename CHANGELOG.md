@@ -2,6 +2,11 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [1.5.0] - 2026-12-15
+
+### Added
+- **BUY / SELL-HOLD-CASH / HOLD signal** (Shah's coin-accumulation rule): a badge line under the price plus a right-click *Signal* submenu with the reason, zones and attempt count. If the upper liquidity zone is touched again and again but no hourly candle ever closes above the shelf above it, the signal watches the lower pool; when the defense and lower pool break on an hourly close it reads **SELL / HOLD CASH** ("Upper zone attempted Nx, never closed above - bottom breakout, hold cash to increase coins"). A close above the shelf cancels the downside bias. **BUY** fires when the price reaches your rebuy (alert) level set below the defense, or after a lower sweep that closes back above the defense. bitFlyer's public API has no candle endpoint, so the app builds its own hourly candles from its price polls and keeps a week of them locally (`signal-candles.txt`); only closed hours are judged, so a fresh install shows "Gathering hourly candles" at first. Zones are automatic by default, or name them in advance in `ui.txt` (`signalupper`, `signalshelf`, `signaldefense`, `signallower`) for the precise form of the rule. Toggle in right-click → *Signal* → *Show signal*. English/Japanese. The signal is price-only and is not financial advice - you decide. Verified with unit tests including a Dec 12-15, 2026 backtest fixture (upper ¥7.70M attempted 3x, peak ¥7,851,796, no close above ¥7,875,000, ¥7.42M break flips SELL only at the break).
+
 ## [1.4.3] - 2026-12-15
 
 ### Changed

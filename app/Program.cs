@@ -372,6 +372,10 @@ namespace BTCTicker
 
         readonly Label priceLabel = new Label();
         readonly Label subLabel = new Label();
+        readonly Label signalLabel = new Label(); // BUY / SELL-HOLD-CASH / HOLD badge (core Signal.cs)
+        readonly CandleStore candles = CandleStore.Load(SettingsDir);
+        SignalResult lastSignal;
+        string lastSignalMenuKey = "";
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly NotifyIcon tray = new NotifyIcon();
         ContextMenuStrip menu;
@@ -469,6 +473,11 @@ namespace BTCTicker
             subLabel.Text = S.Connecting;
             Controls.Add(subLabel);
 
+            signalLabel.ForeColor = pal.Sub;
+            signalLabel.AutoEllipsis = true;
+            signalLabel.Text = "";
+            Controls.Add(signalLabel);
+
             mascot.BackColor = pal.Bg;
             Controls.Add(mascot);
 
@@ -484,7 +493,7 @@ namespace BTCTicker
             ShowTrayIcon();
             tray.MouseDoubleClick += (s, e) => ToggleVisible();
 
-            foreach (Control c in new Control[] { this, priceLabel, subLabel, mascot })
+            foreach (Control c in new Control[] { this, priceLabel, subLabel, signalLabel, mascot })
             {
                 c.MouseDown += OnDragDown;
                 c.MouseMove += OnDragMove;
@@ -554,6 +563,7 @@ namespace BTCTicker
             mascotTimer.Stop();
             tray.Visible = false;
             tray.Dispose();
+            try { candles.Save(SettingsDir, true); } catch { }
             SavePosition();
             base.OnFormClosing(e);
         }
@@ -603,6 +613,7 @@ namespace BTCTicker
                 var newSub = new Font(FontFamily, Large ? 11.5f : 9f);
                 priceLabel.Font = newPrice;
                 subLabel.Font = newSub;
+                signalLabel.Font = newSub; // shares subFont; disposed only after all labels moved
 
                 // Dispose ONLY the fonts this method created earlier. Before
                 // the first call the labels' Font is inherited from the
@@ -637,26 +648,32 @@ namespace BTCTicker
         void ApplyLayout()
         {
             bool bit = MascotOn;
+            bool sig = ui.Signal;
+            signalLabel.Visible = sig;
             // Room Bit takes at the left; the price text keeps its full width.
             int mw = bit ? Px(Large ? 92 : 66) : 0;
             mascot.Visible = bit;
             if (Large)
             {
-                ClientSize = new Size(Px(452) + mw, Px(102));
+                ClientSize = new Size(Px(452) + mw, Px(sig ? 128 : 102));
                 mascot.Bounds = new Rectangle(Px(10), Px(11), Px(80), Px(80));
                 priceLabel.Location = new Point(Px(14) + mw, Px(10));
                 priceLabel.Size = new Size(Px(424), Px(48));
                 subLabel.Location = new Point(Px(16) + mw, Px(66));
                 subLabel.Size = new Size(Px(424), Px(26));
+                signalLabel.Location = new Point(Px(16) + mw, Px(94));
+                signalLabel.Size = new Size(Px(424), Px(26));
             }
             else
             {
-                ClientSize = new Size(Px(330) + mw, Px(74));
+                ClientSize = new Size(Px(330) + mw, Px(sig ? 94 : 74));
                 mascot.Bounds = new Rectangle(Px(8), Px(9), Px(56), Px(56));
                 priceLabel.Location = new Point(Px(10) + mw, Px(6));
                 priceLabel.Size = new Size(Px(310), Px(34));
                 subLabel.Location = new Point(Px(12) + mw, Px(44));
                 subLabel.Size = new Size(Px(310), Px(22));
+                signalLabel.Location = new Point(Px(12) + mw, Px(66));
+                signalLabel.Size = new Size(Px(310), Px(22));
             }
         }
 
@@ -810,6 +827,21 @@ namespace BTCTicker
                 if (ui.SoundTarget) TickerSounds.PlayTarget(); // preview
             };
             menu.Items.Add(SubMenu(S.MenuSounds, soundMove, soundTarget));
+
+            // Signal submenu: current badge + reason + zones (disabled
+            // info lines), disclaimer, and the show/hide toggle. Manual
+            // zones are named in ui.txt (signalupper/signalshelf/
+            // signaldefense/signallower); otherwise zones are auto.
+            var signalShow = new ToolStripMenuItem(S.MenuSignalShow);
+            signalShow.Checked = ui.Signal;
+            signalShow.Click += (s, e) => ChangeUi(() => ui.Signal = !ui.Signal);
+            var sigBadge = new ToolStripMenuItem(SignalText.Badge(S, lastSignal)) { Enabled = false };
+            var sigReason = new ToolStripMenuItem(SignalText.Reason(S, lastSignal)) { Enabled = false };
+            var sigZones = new ToolStripMenuItem(SignalText.ZonesLine(S, lastSignal)) { Enabled = false };
+            var sigDisclaimer = new ToolStripMenuItem(S.SignalDisclaimer) { Enabled = false };
+            menu.Items.Add(SubMenu(S.MenuSignal + ": " + SignalText.Badge(S, lastSignal),
+                sigBadge, sigReason, sigZones, sigDisclaimer,
+                new ToolStripSeparator(), signalShow));
             menu.Items.Add(S.MenuShowHide, null, (s, e) => ToggleVisible());
             menu.Items.Add(S.MenuResetPosition, null, (s, e) => { Location = DefaultLocation(); SavePosition(); });
             menu.Items.Add(S.MenuAbout, null, (s, e) => ShowAbout());
@@ -827,6 +859,7 @@ namespace BTCTicker
             ContextMenuStrip = menu;
             priceLabel.ContextMenuStrip = menu;
             subLabel.ContextMenuStrip = menu;
+            signalLabel.ContextMenuStrip = menu;
             mascot.ContextMenuStrip = menu;
             tray.ContextMenuStrip = menu;
             if (old != null) old.Dispose();
@@ -1066,6 +1099,31 @@ namespace BTCTicker
                     {
                         subLabel.ForeColor = pal.Sub;
                     }
+
+                    // Signal (core Signal.cs): record this poll into the
+                    // hourly candle store, judge closed candles only.
+                    // Guarded: a signal problem must never break the ticker.
+                    try
+                    {
+                        bool newHour = candles.AddPrice(DateTime.UtcNow, price);
+                        candles.Save(SettingsDir, newHour);
+                        lastSignal = SignalEngine.Evaluate(
+                            candles.ClosedCandles(DateTime.UtcNow), price,
+                            alert.AlertPrice, ui.ManualSignalZones);
+                        signalLabel.Text = SignalText.Badge(S, lastSignal) +
+                            " - " + SignalText.Reason(S, lastSignal);
+                        signalLabel.ForeColor =
+                            lastSignal.Kind == SignalKind.Buy ? pal.Up :
+                            lastSignal.Kind == SignalKind.SellHoldCash ? pal.Down : pal.Sub;
+                        string key = lastSignal.Kind + "|" + lastSignal.Reason + "|" +
+                            lastSignal.Attempts + "|" + ui.ResolvedLanguage;
+                        if (key != lastSignalMenuKey)
+                        {
+                            lastSignalMenuKey = key;
+                            if (uiReady) RebuildMenu(); // refresh menu info lines
+                        }
+                    }
+                    catch (Exception ex) { Log.Error("Signal", ex); }
                 }
             }
             catch (Exception ex)
