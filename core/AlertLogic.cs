@@ -16,7 +16,7 @@ namespace BTCTicker
         /// the current price, rounded to 1 decimal: positive = alert is above
         /// the price, negative = alert is below it, 0.0 = at the alert (or
         /// within 0.05% of it). This is what the subtext line shows, so an
-        /// alert set above the price (a target) reads "22.2% above" instead
+        /// alert set above the price (a target) reads "22.3% above" instead
         /// of claiming the price is at the alert.
         /// </summary>
         public double DistancePercent;
@@ -108,7 +108,7 @@ namespace BTCTicker
 
     /// <summary>
     /// The subtext line under the price: always the signed distance between
-    /// the alert and the current price ("alert ¥9,030,180 is 22.2% above"),
+    /// the alert and the current price ("alert ¥9,030,180 is 22.3% above"),
     /// whichever side the alert is on. Shared by the Windows and Linux UIs
     /// so both say exactly the same thing.
     /// </summary>

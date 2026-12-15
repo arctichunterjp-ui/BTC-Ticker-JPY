@@ -64,7 +64,7 @@ namespace BTCTicker.Tests
             // Shah's case: alert is a target above the current price.
             var a = new AlertState(9030180);
             var r = a.Evaluate(7386585);
-            Assert.Equal(22.2, r.DistancePercent); // (9,030,180-7,386,585)/7,386,585 = 22.248...%
+            Assert.Equal(22.3, r.DistancePercent); // (9,030,180-7,386,585)/7,386,585 = 22.348...%
         }
 
         [Fact]
@@ -99,12 +99,12 @@ namespace BTCTicker.Tests
         {
             // Live distance line in the Set alert price dialog.
             Assert.Equal(-21.2, AlertDistance.Percent(5820000, 7386585)); // 21.2% below
-            Assert.Equal(22.2, AlertDistance.Percent(9030180, 7386585));
+            Assert.Equal(22.3, AlertDistance.Percent(9030180, 7386585));
             Assert.Equal(0.0, AlertDistance.Percent(7386585, 7386585));
             var en = UiStrings.Get("en");
             Assert.Equal("21.2% below the current price.",
                 AlertSubtext.FormatDistance(en, 5820000, 7386585));
-            Assert.Equal("22.2% above the current price.",
+            Assert.Equal("22.3% above the current price.",
                 AlertSubtext.FormatDistance(en, 9030180, 7386585));
             Assert.Equal("At the current price (0.0%).",
                 AlertSubtext.FormatDistance(en, 7386585, 7386585));

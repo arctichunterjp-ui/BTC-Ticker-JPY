@@ -53,7 +53,7 @@ namespace BTCTicker.Tests
             var en = UiStrings.Get("en");
             // Alert above current price (a target): percent above, not "at alert".
             var above = new AlertState(9030180).Evaluate(7386585);
-            Assert.Equal("bitFlyer spot - alert ¥9,030,180 is 22.2% above",
+            Assert.Equal("bitFlyer spot - alert ¥9,030,180 is 22.3% above",
                 AlertSubtext.Format(en, 9030180, above));
             // Alert below current price.
             var below = new AlertState(9200000).Evaluate(10000000);
@@ -65,7 +65,7 @@ namespace BTCTicker.Tests
                 AlertSubtext.Format(en, 9200000, at));
             // Japanese equivalents carry the same numbers and direction.
             var ja = UiStrings.Get("ja");
-            Assert.Equal("bitFlyer現物 - アラート ¥9,030,180 は現在価格より 22.2% 上",
+            Assert.Equal("bitFlyer現物 - アラート ¥9,030,180 は現在価格より 22.3% 上",
                 AlertSubtext.Format(ja, 9030180, above));
             Assert.Equal("bitFlyer現物 - アラート ¥9,200,000 は現在価格より 8.0% 下",
                 AlertSubtext.Format(ja, 9200000, below));

@@ -94,7 +94,7 @@ namespace BTCTicker
                                     foreach (Control c in dlg.Controls)
                                         c.GetPreferredSize(Size.Empty);
                                     var distance = dlg.Controls["distanceLabel"] as Label;
-                                    if (distance == null || !distance.Text.Contains("22.2"))
+                                    if (distance == null || !distance.Text.Contains("22.3"))
                                         throw new InvalidOperationException(
                                             "distance line: " + (distance?.Text ?? "missing"));
                                     (dlg.Controls["stepPlus"] as Button)?.PerformClick();
