@@ -2,9 +2,9 @@
 
 <p align="center"><img src="packaging/Assets/logo-master-1024.png" width="120" alt="BTC Ticker JPY logo"></p>
 
-A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY** spot price just above the taskbar, with a sound alert when the price falls to a level you set.
+A tiny ticker for Windows, Android and Linux that shows the live **bitFlyer BTC/JPY** spot price just above the taskbar, with a sound alert when the price falls to a level you set.
 
-![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue) ![Built with](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple) [![Build](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml/badge.svg)](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Linux-blue) ![Built with](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple) [![Build](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml/badge.svg)](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/actions/workflows/build.yml)
 
 **Website: [arctichunterjp-ui.github.io/BTC-Ticker-JPY](https://arctichunterjp-ui.github.io/BTC-Ticker-JPY/)**
 
@@ -13,11 +13,13 @@ A tiny always-on-top ticker for Windows that shows the live **bitFlyer BTC/JPY**
 ## Download
 
 ### ➡ Windows: [Get it from the Microsoft Store](https://apps.microsoft.com/detail/9NTM8F16ZR3G) (free) — the recommended install
+### ➡ Android: [Get it on Google Play](https://play.google.com/apps/testing/com.nihonjft.btctickerjpy) — closed testing (join the [tester group](https://groups.google.com/g/btc-ticker-jpy-testers) first, then Become a tester)
 ### ➡ Linux: [Download the latest version](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest)
 
 | Your computer | Download | Then |
 |---|---|---|
 | **Windows 10/11** (Intel or Snapdragon) | **Microsoft Store** — [BTC Ticker JPY](https://apps.microsoft.com/detail/9NTM8F16ZR3G) | Click **Get** — it installs signed by Microsoft and starts automatically when you sign in |
+| **Android** | **Google Play** — [BTC Ticker JPY closed test](https://play.google.com/apps/testing/com.nihonjft.btctickerjpy) | Join [tester group](https://groups.google.com/g/btc-ticker-jpy-testers), then Become a tester and install |
 | **Linux x64** (most PCs) | `BTCTicker-vX.Y.Z-linux-x64.tar.gz` | Extract, run `./run.sh` |
 | **Linux ARM64** | `BTCTicker-vX.Y.Z-linux-arm64.tar.gz` | Extract, run `./run.sh` |
 
@@ -61,6 +63,7 @@ The Linux version in English, light theme, large size:
 | Version | Folder | Needs |
 |---|---|---|
 | **Windows app** (recommended on Windows) | `app/` | Windows 10/11 (ARM64 or x64) |
+| **Android app** | `android/` | Android (Google Play closed testing) |
 | **Linux app** | `linux/` | Any modern Linux desktop (x64 or ARM64) |
 | **PowerShell script** | `script/` | Windows PowerShell 5.1+ |
 
