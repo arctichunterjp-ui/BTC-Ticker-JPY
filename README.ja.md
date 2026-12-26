@@ -2,9 +2,9 @@
 
 <p align="center"><img src="packaging/Assets/logo-master-1024.png" width="120" alt="BTC Ticker JPY ロゴ"></p>
 
-Windows・Linux 向けの小さな常時手前表示ティッカーです。bitFlyer の **BTC/JPY 現物価格** をタスクバーのすぐ上にライブ表示し、設定した価格まで下落すると音でお知らせします。
+Windows・Android・Linux 向けの小さな常時手前表示ティッカーです。bitFlyer の **BTC/JPY 現物価格** をタスクバーのすぐ上にライブ表示し、設定した価格まで下落すると音でお知らせします。
 
-![プラットフォーム](https://img.shields.io/badge/platform-Windows%2010%2F11-blue) ![言語](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple)
+![プラットフォーム](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Linux-blue) ![言語](https://img.shields.io/badge/built%20with-C%23%20%2F%20.NET%208-purple)
 
 **ウェブサイト: [arctichunterjp-ui.github.io/BTC-Ticker-JPY](https://arctichunterjp-ui.github.io/BTC-Ticker-JPY/)**
 
@@ -13,11 +13,13 @@ English: [README.md](README.md)
 ## ダウンロード
 
 ### ➡ Windows: [Microsoft Store で入手](https://apps.microsoft.com/detail/9NTM8F16ZR3G)（無料）— おすすめのインストール方法
+### ➡ Android: [Google Play で入手](https://play.google.com/apps/testing/com.nihonjft.btctickerjpy) — クローズドテスト（先に[テスターグループ](https://groups.google.com/g/btc-ticker-jpy-testers)に参加）
 ### ➡ Linux: [最新版をダウンロード](https://github.com/arctichunterjp-ui/BTC-Ticker-JPY/releases/latest)
 
 | お使いのコンピューター | ダウンロード | 手順 |
 |---|---|---|
 | **Windows 10/11**（Intel / Snapdragon） | **Microsoft Store** — [BTC Ticker JPY](https://apps.microsoft.com/detail/9NTM8F16ZR3G) | 「入手」をクリック — Microsoft の署名付きでインストールされ、サインイン時に自動で起動します |
+| **Android** | **Google Play** — [クローズドテスト](https://play.google.com/apps/testing/com.nihonjft.btctickerjpy) | テスターグループ参加後、テスターになってインストール |
 | **Linux x64**（一般的な PC） | `BTCTicker-vX.Y.Z-linux-x64.tar.gz` | 展開して `./run.sh` を実行 |
 | **Linux ARM64** | `BTCTicker-vX.Y.Z-linux-arm64.tar.gz` | 展開して `./run.sh` を実行 |
 
@@ -60,6 +62,7 @@ Linux 版（英語、ライトテーマ、大サイズ）:
 | バージョン | フォルダ | 動作環境 |
 |---|---|---|
 | **Windows アプリ**（Windows では推奨） | `app/` | Windows 10/11（ARM64 / x64） |
+| **Android アプリ** | `android/` | Android（Google Play クローズドテスト） |
 | **Linux アプリ** | `linux/` | 最新の Linux デスクトップ（x64 / ARM64） |
 | **PowerShell スクリプト** | `script/` | Windows PowerShell 5.1 以降 |
 

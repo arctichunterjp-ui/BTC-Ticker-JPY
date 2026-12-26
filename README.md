@@ -50,6 +50,12 @@ When the price reaches your alert level:
 
 ![BTC Ticker JPY in its alert state](docs/screenshot-alert.jpg)
 
+Android version: live price, USD chart with JPY price, price alert with beep + vibration, and the upper-touch signal card.
+
+![BTC Ticker JPY on Android](docs/screenshot-android-main.png)
+
+![BTC Ticker JPY Android signal](docs/screenshot-android-signal.png)
+
 The Linux version, running live (Japanese UI, alert state):
 
 ![BTC Ticker JPY for Linux - Japanese alert state](docs/screenshot-linux-ja-alert.jpg)
@@ -81,6 +87,10 @@ dotnet publish -c Release -r win-arm64 --self-contained true   # or win-x64
 ```
 
 To install a self-built copy, use `Install.bat` (copies the app to `%LOCALAPPDATA%\BTCTicker` and creates Start Menu + Startup shortcuts) and `Uninstall.bat` to remove it.
+
+### Android app
+
+Google Play closed testing — see **Download** above. Source in `android/` (native Kotlin, Gradle). Signing keystore/passwords are private and not in this repo.
 
 ### Linux app
 

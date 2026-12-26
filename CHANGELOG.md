@@ -2,6 +2,11 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [Android 1.0.1] - 2026-12-25
+
+### Added
+- **Android app** (native Kotlin, `android/`): live bitFlyer BTC/JPY price, USD chart with JPY price, price alert with beep + vibration, upper-touch signal card. Published to Google Play closed testing Dec 25, 2026; source added to this repo Dec 26, 2026 (no keystore/passwords).
+
 ## [1.5.0] - 2026-12-15
 
 ### Added
