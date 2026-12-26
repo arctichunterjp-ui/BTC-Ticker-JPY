@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check version consistency
+        run: python3 scripts/check-versions.py
+
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v4
         with:

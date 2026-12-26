@@ -2,6 +2,12 @@
 
 All notable changes to BTC Ticker JPY. Versions match the Microsoft Store package version (major.minor).
 
+## [Unreleased]
+
+### Fixed
+
+- Linux project version synced to 1.5.0 (it had drifted to 1.2.0), and CI now runs `scripts/check-versions.py` in the test job, which fails if the app, core, Linux or AppxManifest versions disagree.
+
 ## [1.5.0] - 2026-12-15
 
 ### Added
